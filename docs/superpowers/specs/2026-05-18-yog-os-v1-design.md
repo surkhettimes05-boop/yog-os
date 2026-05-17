@@ -8,7 +8,7 @@
 
 YOG OS v1 is a lean internal operating system for managing the core commercial workflow of a snack brand:
 
-`Products ? Retailers ? Orders ? Stock Deduction ? Inventory Logs ? Dashboard`
+`Products → Retailers → Orders → Stock Deduction → Inventory Logs → Dashboard`
 
 The system should be simple, production-ready, and operationally useful from day one. It is not a public-facing product and should not include speculative modules beyond the approved v1 scope.
 
@@ -60,6 +60,14 @@ YOG OS v1 will use a server-first Next.js architecture:
 
 `stock_quantity` is the single source of truth for current product stock. Do not add a duplicate `current_stock` field.
 
+Database constraints:
+
+- `UNIQUE(sku)`
+- `CHECK(stock_quantity >= 0)`
+- `CHECK(cost_price >= 0)`
+- `CHECK(selling_price >= 0)`
+- `CHECK(low_stock_threshold >= 0)`
+
 ### `retailers`
 
 - `id`
@@ -103,6 +111,11 @@ Constrained values:
 - `unit_price`
 - `line_total`
 - `created_at`
+- `updated_at`
+
+Database constraints:
+
+- `CHECK(quantity > 0)`
 
 ### `inventory_logs`
 
@@ -138,6 +151,7 @@ Constrained values for `change_type`:
 - Product history must be preserved.
 - Use status changes instead of hard deletion wherever possible.
 - Low-stock thresholds are configured per product.
+- Inactive products cannot be selected during order creation.
 - Product rows should visually signal inventory risk:
   - warning state for low stock
   - critical state for severe shortage
@@ -146,6 +160,7 @@ Constrained values for `change_type`:
 
 - Retailer history must be preserved.
 - Use `status` to soft-disable instead of deleting where possible.
+- Blocked retailers cannot create new orders.
 
 ### Orders
 
@@ -176,6 +191,12 @@ Order cancellation flow:
 3. System restores the deducted stock.
 4. System writes reversal inventory log entries.
 
+Additional cancellation guarantees:
+
+- Only non-cancelled orders may be cancelled.
+- Cancellation is idempotent.
+- Repeated cancellation attempts must not restore stock more than once.
+
 There is no order delete action in the normal v1 UI.
 
 ### Inventory
@@ -183,6 +204,11 @@ There is no order delete action in the normal v1 UI.
 - Stock must never fall below zero.
 - Inventory logs are append-only audit records.
 - Manual adjustments should be representable through supported `change_type` values even if the manual adjustment UI is not exposed in v1.
+
+### Timestamps
+
+- Every mutable business table uses both `created_at` and `updated_at`.
+- `inventory_logs` remains append-only and uses only `created_at`.
 
 ## 6. Required Pages
 
@@ -282,7 +308,16 @@ The implementation should be verified for:
 - inventory log reversal after cancellation
 - dashboard metrics, including exclusion of cancelled revenue
 
-## 10. Out of Scope for v1
+## 10. Recommended Indexes
+
+- `orders(retailer_id)`
+- `orders(delivery_status)`
+- `order_items(order_id)`
+- `inventory_logs(product_id)`
+- `products(status)`
+- `retailers(status)`
+
+## 11. Out of Scope for v1
 
 - Role-based access differences in the UI
 - Sales rep management
@@ -295,6 +330,6 @@ The implementation should be verified for:
 - Order editing after creation
 - Order deletion in the normal UI
 
-## 11. Final v1 Principle
+## 12. Final v1 Principle
 
-YOG OS v1 should behave like a small but trustworthy brand operations system, not like a portfolio CRUD demo. The system should optimize for correctness, auditability, and operator clarity while staying intentionally narrow in scope.
+YOG OS v1 should behave like a small but trustworthy brand operations system, not like a portfolio CRUD demo. The system should optimize for correctness, auditability, and operator clarity while staying intentionally narrow in scope. Prefer correctness and auditability over UI convenience.
