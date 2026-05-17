@@ -31,6 +31,20 @@ export const retailerSchema = z.object({
   status: z.enum(['active', 'inactive', 'blocked']),
 })
 
+export const orderItemSchema = z.object({
+  product_id: requiredText,
+  quantity: z.preprocess(rejectBlankNumericInput, z.coerce.number().int().positive()),
+  unit_price: money,
+})
+
+export const orderSchema = z.object({
+  retailer_id: requiredText,
+  payment_status: z.enum(['unpaid', 'partial', 'paid']).default('unpaid'),
+  delivery_status: z.enum(['pending', 'confirmed', 'delivered']).default('pending'),
+  items: z.array(orderItemSchema).min(1),
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
 export type RetailerInput = z.infer<typeof retailerSchema>
+export type OrderInput = z.infer<typeof orderSchema>
