@@ -1,21 +1,45 @@
-import { createProduct, updateProduct } from './actions'
+'use client'
+
+import { useActionState } from 'react'
+import {
+  createProduct,
+  updateProduct,
+  type ProductActionState,
+} from './actions'
 import type { Product } from './types'
 
-export function ProductForm({ product }: { product?: Product }) {
-  const action = product ? updateProduct.bind(null, product.id) : createProduct
+type ProductFormAction = (
+  previousState: ProductActionState,
+  formData: FormData,
+) => Promise<ProductActionState>
+
+const initialProductActionState: ProductActionState = { status: 'idle' }
+
+export function ProductForm({
+  product,
+  action,
+}: {
+  product?: Product
+  action?: ProductFormAction
+}) {
+  const defaultAction = product ? updateProduct.bind(null, product.id) : createProduct
+  const [state, formAction, isPending] = useActionState(
+    action ?? defaultAction,
+    initialProductActionState,
+  )
 
   return (
-    <form action={action} className="grid gap-4 rounded-3xl border border-stone-200 bg-stone-50 p-5 md:grid-cols-2">
+    <form action={formAction} className="grid gap-4 rounded-3xl border border-stone-200 bg-stone-50 p-5 md:grid-cols-2">
       <h2 className="md:col-span-2 text-lg font-semibold text-stone-950">
         {product ? 'Edit product' : 'Add product'}
       </h2>
-      <Field label="Name" name="name" defaultValue={product?.name} />
-      <Field label="SKU" name="sku" defaultValue={product?.sku} />
-      <Field label="Flavor" name="flavor" defaultValue={product?.flavor} />
-      <Field label="Pack size" name="pack_size" defaultValue={product?.pack_size} />
-      <Field label="MRP" name="mrp" type="number" step="0.01" defaultValue={product?.mrp} />
-      <Field label="Cost price" name="cost_price" type="number" step="0.01" defaultValue={product?.cost_price} />
-      <Field label="Selling price" name="selling_price" type="number" step="0.01" defaultValue={product?.selling_price} />
+      <Field label="Name" name="name" defaultValue={product?.name} errors={state.status === 'error' ? state.fieldErrors?.name : undefined} />
+      <Field label="SKU" name="sku" defaultValue={product?.sku} errors={state.status === 'error' ? state.fieldErrors?.sku : undefined} />
+      <Field label="Flavor" name="flavor" defaultValue={product?.flavor} errors={state.status === 'error' ? state.fieldErrors?.flavor : undefined} />
+      <Field label="Pack size" name="pack_size" defaultValue={product?.pack_size} errors={state.status === 'error' ? state.fieldErrors?.pack_size : undefined} />
+      <Field label="MRP" name="mrp" type="number" step="0.01" defaultValue={product?.mrp} errors={state.status === 'error' ? state.fieldErrors?.mrp : undefined} />
+      <Field label="Cost price" name="cost_price" type="number" step="0.01" defaultValue={product?.cost_price} errors={state.status === 'error' ? state.fieldErrors?.cost_price : undefined} />
+      <Field label="Selling price" name="selling_price" type="number" step="0.01" defaultValue={product?.selling_price} errors={state.status === 'error' ? state.fieldErrors?.selling_price : undefined} />
       <div className="space-y-2">
         <Field
           label="Stock quantity"
@@ -23,6 +47,7 @@ export function ProductForm({ product }: { product?: Product }) {
           type="number"
           defaultValue={product?.stock_quantity ?? 0}
           readOnly={Boolean(product)}
+          errors={state.status === 'error' ? state.fieldErrors?.stock_quantity : undefined}
         />
         {product ? <p className="text-xs text-stone-500">Managed by inventory transactions after creation.</p> : null}
       </div>
@@ -31,6 +56,7 @@ export function ProductForm({ product }: { product?: Product }) {
         name="low_stock_threshold"
         type="number"
         defaultValue={product?.low_stock_threshold ?? 0}
+        errors={state.status === 'error' ? state.fieldErrors?.low_stock_threshold : undefined}
       />
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Status</span>
@@ -43,8 +69,20 @@ export function ProductForm({ product }: { product?: Product }) {
           <option value="inactive">Inactive</option>
         </select>
       </label>
+      {state.status !== 'idle' ? (
+        <p
+          className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${
+            state.status === 'error'
+              ? 'border-red-200 bg-red-50 text-red-700'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+          }`}
+          role={state.status === 'error' ? 'alert' : 'status'}
+        >
+          {state.message}
+        </p>
+      ) : null}
       <div className="md:col-span-2">
-        <button className="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800" type="submit">
+        <button disabled={isPending} className="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:bg-stone-500" type="submit">
           {product ? 'Save product' : 'Create product'}
         </button>
       </div>
@@ -55,10 +93,12 @@ export function ProductForm({ product }: { product?: Product }) {
 function Field({
   label,
   name,
+  errors,
   ...props
 }: {
   label: string
   name: string
+  errors?: string[]
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="space-y-2 text-sm text-stone-700">
@@ -70,6 +110,7 @@ function Field({
         required
         {...props}
       />
+      {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
     </label>
   )
 }

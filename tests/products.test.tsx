@@ -1,4 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import {
+  createProduct,
+  setProductStatus,
+} from '@/features/products/actions'
 import { ProductForm } from '@/features/products/product-form'
 import { ProductTable } from '@/features/products/product-table'
 import { listActiveProducts } from '@/features/products/queries'
@@ -7,6 +11,10 @@ import { createClient } from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
+}))
+
+vi.mock('next/cache', () => ({
+  revalidatePath: vi.fn(),
 }))
 
 const masalaMix = {
@@ -34,6 +42,23 @@ describe('product schema', () => {
       cost_price: 10,
       selling_price: 15,
       stock_quantity: -1,
+      low_stock_threshold: 10,
+      status: 'active',
+    })
+
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects empty numeric fields instead of treating them as zero', () => {
+    const result = productSchema.safeParse({
+      sku: 'YOG-001',
+      name: 'Masala Mix',
+      flavor: 'Masala',
+      pack_size: '50g',
+      mrp: '',
+      cost_price: 10,
+      selling_price: 15,
+      stock_quantity: 4,
       low_stock_threshold: 10,
       status: 'active',
     })
@@ -94,6 +119,18 @@ describe('product form', () => {
     expect(screen.getByLabelText(/stock quantity/i)).toHaveAttribute('readonly')
     expect(screen.getByText(/managed by inventory transactions/i)).toBeInTheDocument()
   })
+
+  it('renders actionable action feedback', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'SKU already exists',
+    })
+
+    render(<ProductForm action={failedAction} />)
+    fireEvent.submit(screen.getByRole('button', { name: /create product/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('SKU already exists')
+  })
 })
 
 describe('product queries', () => {
@@ -110,3 +147,88 @@ describe('product queries', () => {
     expect(eq).toHaveBeenCalledWith('status', 'active')
   })
 })
+
+describe('product actions', () => {
+  beforeEach(() => {
+    vi.mocked(createClient).mockReset()
+  })
+
+  it('creates products through the auditable opening-stock RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null })
+    vi.mocked(createClient).mockResolvedValue({ rpc } as never)
+
+    await expect(createProduct(initialActionState, productFormData())).resolves.toEqual({
+      status: 'success',
+      message: 'Product created.',
+    })
+
+    expect(rpc).toHaveBeenCalledWith('create_product_with_opening_stock', {
+      p_sku: 'YOG-001',
+      p_name: 'Masala Mix',
+      p_flavor: 'Masala',
+      p_pack_size: '50g',
+      p_mrp: 20,
+      p_cost_price: 10,
+      p_selling_price: 15,
+      p_opening_stock: 4,
+      p_low_stock_threshold: 10,
+      p_status: 'active',
+    })
+  })
+
+  it('returns validation errors instead of throwing from create actions', async () => {
+    await expect(
+      createProduct(
+        initialActionState,
+        productFormData({
+          mrp: '',
+        }),
+      ),
+    ).resolves.toMatchObject({
+      status: 'error',
+      message: 'Please correct the highlighted fields.',
+      fieldErrors: { mrp: expect.any(Array) },
+    })
+  })
+
+  it('returns Supabase errors instead of throwing from create actions', async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: { message: 'SKU already exists' } })
+    vi.mocked(createClient).mockResolvedValue({ rpc } as never)
+
+    await expect(createProduct(initialActionState, productFormData())).resolves.toEqual({
+      status: 'error',
+      message: 'SKU already exists',
+    })
+  })
+
+  it('rejects invalid status inputs before issuing updates', async () => {
+    await expect(setProductStatus('product-1', 'archived' as never)).resolves.toEqual({
+      status: 'error',
+      message: 'Invalid product status.',
+    })
+
+    expect(createClient).not.toHaveBeenCalled()
+  })
+})
+
+const initialActionState = { status: 'idle' as const }
+
+function productFormData(overrides: Record<string, string> = {}) {
+  const formData = new FormData()
+  const values = {
+    sku: 'YOG-001',
+    name: 'Masala Mix',
+    flavor: 'Masala',
+    pack_size: '50g',
+    mrp: '20',
+    cost_price: '10',
+    selling_price: '15',
+    stock_quantity: '4',
+    low_stock_threshold: '10',
+    status: 'active',
+    ...overrides,
+  }
+
+  Object.entries(values).forEach(([key, value]) => formData.set(key, value))
+  return formData
+}

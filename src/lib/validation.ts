@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
 const requiredText = z.string().trim().min(1)
-const money = z.coerce.number().min(0)
-const quantity = z.coerce.number().int().min(0)
+const rejectBlankNumericInput = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value
+const money = z.preprocess(rejectBlankNumericInput, z.coerce.number().min(0))
+const quantity = z.preprocess(rejectBlankNumericInput, z.coerce.number().int().min(0))
 
 export const productSchema = z.object({
   sku: requiredText,

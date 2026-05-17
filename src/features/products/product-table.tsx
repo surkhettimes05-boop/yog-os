@@ -1,4 +1,4 @@
-import { setProductStatus } from './actions'
+import { submitProductStatus } from './actions'
 import { ProductForm } from './product-form'
 import type { Product } from './types'
 
@@ -41,7 +41,7 @@ export function ProductTable({ products }: { products: Product[] }) {
                 </td>
                 <td className="px-4 py-3 capitalize">{product.status}</td>
                 <td className="px-4 py-3">
-                  <form action={setProductStatus.bind(null, product.id, nextStatus)}>
+                  <form action={submitProductStatus.bind(null, product.id, nextStatus)}>
                     <button className="rounded-lg border border-stone-300 px-3 py-1.5 capitalize hover:bg-stone-100" type="submit">
                       {product.status === 'active' ? 'Deactivate' : 'Activate'}
                     </button>
