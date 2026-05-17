@@ -1,9 +1,14 @@
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
+import { redirect } from 'next/navigation'
 import RootPage from '@/app/page'
 
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}))
+
 describe('root page', () => {
-  it('redirect placeholder renders nothing visible', () => {
+  it('redirects to the dashboard', () => {
     render(<RootPage />)
-    expect(screen.queryByText(/yog os/i)).not.toBeInTheDocument()
+    expect(redirect).toHaveBeenCalledWith('/dashboard')
   })
 })
