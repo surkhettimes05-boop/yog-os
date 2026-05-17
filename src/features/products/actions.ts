@@ -125,7 +125,3 @@ export async function setProductStatus(id: string, status: unknown): Promise<Pro
     message: parsedStatus.data === 'active' ? 'Product activated.' : 'Product deactivated.',
   }
 }
-
-export async function submitProductStatus(id: string, status: unknown): Promise<void> {
-  await setProductStatus(id, status)
-}

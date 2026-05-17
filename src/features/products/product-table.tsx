@@ -1,5 +1,5 @@
-import { submitProductStatus } from './actions'
 import { ProductForm } from './product-form'
+import { ProductStatusForm } from './product-status-form'
 import type { Product } from './types'
 
 export function ProductTable({ products }: { products: Product[] }) {
@@ -23,7 +23,6 @@ export function ProductTable({ products }: { products: Product[] }) {
         <tbody>
           {products.map((product) => {
             const isLowStock = product.stock_quantity <= product.low_stock_threshold
-            const nextStatus = product.status === 'active' ? 'inactive' : 'active'
 
             return [
               <tr className={isLowStock ? 'bg-amber-50' : undefined} key={product.id}>
@@ -41,11 +40,7 @@ export function ProductTable({ products }: { products: Product[] }) {
                 </td>
                 <td className="px-4 py-3 capitalize">{product.status}</td>
                 <td className="px-4 py-3">
-                  <form action={submitProductStatus.bind(null, product.id, nextStatus)}>
-                    <button className="rounded-lg border border-stone-300 px-3 py-1.5 capitalize hover:bg-stone-100" type="submit">
-                      {product.status === 'active' ? 'Deactivate' : 'Activate'}
-                    </button>
-                  </form>
+                  <ProductStatusForm currentStatus={product.status} productId={product.id} />
                 </td>
               </tr>,
               <tr key={`${product.id}-edit`}>

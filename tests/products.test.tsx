@@ -4,6 +4,7 @@ import {
   setProductStatus,
 } from '@/features/products/actions'
 import { ProductForm } from '@/features/products/product-form'
+import { ProductStatusForm } from '@/features/products/product-status-form'
 import { ProductTable } from '@/features/products/product-table'
 import { listActiveProducts } from '@/features/products/queries'
 import { productSchema } from '@/lib/validation'
@@ -109,6 +110,27 @@ describe('product table', () => {
 
     expect(screen.getAllByText(/^inactive$/i)[0]).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /activate/i })).toBeInTheDocument()
+  })
+})
+
+describe('product status form', () => {
+  it('surfaces status-toggle failures to the operator', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'Unable to update status',
+    })
+
+    render(
+      <ProductStatusForm
+        action={failedAction}
+        productId="product-1"
+        currentStatus="active"
+      />,
+    )
+
+    fireEvent.submit(screen.getByRole('button', { name: /deactivate/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to update status')
   })
 })
 
