@@ -109,6 +109,15 @@ begin
 end;
 $$;
 
+create or replace function public.prevent_product_deletion()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'products cannot be deleted; use status to preserve history';
+end;
+$$;
+
 create or replace function public.enforce_order_immutability()
 returns trigger
 language plpgsql
@@ -155,6 +164,10 @@ create trigger products_protect_stock_quantity
 before update on public.products
 for each row execute function public.protect_product_stock_quantity();
 
+create trigger products_prevent_deletion
+before delete on public.products
+for each row execute function public.prevent_product_deletion();
+
 create trigger retailers_set_updated_at
 before update on public.retailers
 for each row execute function public.set_updated_at();
@@ -189,9 +202,21 @@ to authenticated
 using (true)
 with check (true);
 
-create policy "authenticated users can manage products"
+create policy "authenticated users can read products"
 on public.products
-for all
+for select
+to authenticated
+using (true);
+
+create policy "authenticated users can create zero-stock products"
+on public.products
+for insert
+to authenticated
+with check (stock_quantity = 0);
+
+create policy "authenticated users can update products"
+on public.products
+for update
 to authenticated
 using (true)
 with check (true);
@@ -220,6 +245,89 @@ on public.inventory_logs
 for select
 to authenticated
 using (true);
+
+create or replace function public.create_product_with_opening_stock(
+  p_sku text,
+  p_name text,
+  p_flavor text,
+  p_pack_size text,
+  p_mrp numeric,
+  p_cost_price numeric,
+  p_selling_price numeric,
+  p_opening_stock integer default 0,
+  p_low_stock_threshold integer default 0,
+  p_status public.product_status default 'active'
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_product_id uuid;
+begin
+  if p_opening_stock < 0 then
+    raise exception 'opening stock cannot be negative';
+  end if;
+
+  insert into public.products (
+    sku,
+    name,
+    flavor,
+    pack_size,
+    mrp,
+    cost_price,
+    selling_price,
+    stock_quantity,
+    low_stock_threshold,
+    status
+  )
+  values (
+    p_sku,
+    p_name,
+    p_flavor,
+    p_pack_size,
+    p_mrp,
+    p_cost_price,
+    p_selling_price,
+    0,
+    p_low_stock_threshold,
+    p_status
+  )
+  returning id into v_product_id;
+
+  if p_opening_stock > 0 then
+    perform set_config('app.allow_stock_update', 'on', true);
+
+    update public.products
+    set stock_quantity = p_opening_stock
+    where id = v_product_id;
+
+    insert into public.inventory_logs (
+      product_id,
+      change_type,
+      quantity_change,
+      previous_quantity,
+      new_quantity,
+      reference_type,
+      reference_id,
+      notes
+    )
+    values (
+      v_product_id,
+      'restock',
+      p_opening_stock,
+      0,
+      p_opening_stock,
+      'product_opening_stock',
+      v_product_id,
+      'Opening stock recorded at product creation'
+    );
+  end if;
+
+  return v_product_id;
+end;
+$$;
 
 create or replace function public.create_order_with_items(
   p_retailer_id uuid,
@@ -443,6 +551,32 @@ begin
   return true;
 end;
 $$;
+
+revoke execute on function public.create_product_with_opening_stock(
+  text,
+  text,
+  text,
+  text,
+  numeric,
+  numeric,
+  numeric,
+  integer,
+  integer,
+  public.product_status
+) from public;
+
+grant execute on function public.create_product_with_opening_stock(
+  text,
+  text,
+  text,
+  text,
+  numeric,
+  numeric,
+  numeric,
+  integer,
+  integer,
+  public.product_status
+) to authenticated;
 
 revoke execute on function public.create_order_with_items(
   uuid,

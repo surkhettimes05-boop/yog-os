@@ -33,6 +33,8 @@ written before the migration so the SQL implementation has an explicit target.
   - `cost_price >= 0`
   - `selling_price >= 0`
   - `low_stock_threshold >= 0`
+- Product history is preserved: use `status` for soft-disabling; hard deletes
+  are rejected at the database layer
 
 ### `retailers`
 
@@ -81,6 +83,8 @@ written before the migration so the SQL implementation has an explicit target.
 - Authenticated users may manage products and retailers directly for v1.
 - Direct product management cannot change `stock_quantity`; stock mutations are
   reserved for transactional inventory functions.
+- Direct product inserts start at zero stock; nonzero opening stock must use the
+  audited product-creation RPC.
 - Authenticated users may read orders and order items, but transactional RPCs are
   the only normal path for order creation or cancellation.
 - `inventory_logs` remains append-only: authenticated users may read logs
@@ -93,6 +97,13 @@ written before the migration so the SQL implementation has an explicit target.
   - `new_quantity >= 0`
 
 ## RPCs
+
+### `create_product_with_opening_stock(...)`
+
+- Creates one product and its opening stock atomically.
+- Records opening stock in `inventory_logs` as an auditable `restock` entry.
+- Supports zero opening stock without inventing a stock movement log.
+- Preserves the later direct-stock-edit protection model.
 
 ### `create_order_with_items(...)`
 
