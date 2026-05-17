@@ -94,6 +94,22 @@ describe('login form', () => {
     expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
   })
 
+  it('shows thrown submit errors and re-enables submit', async () => {
+    signInWithPassword.mockRejectedValue(new Error('Network unavailable'))
+
+    render(<LoginForm />)
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'ops@yog.test' },
+    })
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: 'secret-pass' },
+    })
+    fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable')
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
+  })
+
   it('navigates and refreshes after successful sign in', async () => {
     signInWithPassword.mockResolvedValue({ error: null })
 

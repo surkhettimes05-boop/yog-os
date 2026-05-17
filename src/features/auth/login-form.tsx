@@ -14,21 +14,26 @@ export function LoginForm() {
     setError(null)
     setIsSubmitting(true)
 
-    const formData = new FormData(event.currentTarget)
-    const supabase = createClient()
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: String(formData.get('email') ?? ''),
-      password: String(formData.get('password') ?? ''),
-    })
+    try {
+      const formData = new FormData(event.currentTarget)
+      const supabase = createClient()
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: String(formData.get('email') ?? ''),
+        password: String(formData.get('password') ?? ''),
+      })
 
-    if (authError) {
-      setError(authError.message)
+      if (authError) {
+        setError(authError.message)
+        return
+      }
+
+      router.push('/dashboard')
+      router.refresh()
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Unable to sign in')
+    } finally {
       setIsSubmitting(false)
-      return
     }
-
-    router.push('/dashboard')
-    router.refresh()
   }
 
   return (
