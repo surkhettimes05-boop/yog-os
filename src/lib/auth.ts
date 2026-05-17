@@ -1,15 +1,16 @@
+import 'server-only'
+
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
 export async function requireUser() {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
 
-  if (!user) {
+  if (!claims) {
     redirect('/login')
   }
 
-  return user
+  return claims
 }
