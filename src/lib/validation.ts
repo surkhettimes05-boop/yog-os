@@ -21,5 +21,16 @@ export const productSchema = z.object({
 
 export const productUpdateSchema = productSchema.omit({ stock_quantity: true })
 
+export const retailerSchema = z.object({
+  shop_name: requiredText,
+  owner_name: requiredText,
+  phone: requiredText,
+  location: requiredText,
+  shop_type: z.enum(['kirana', 'wholesaler', 'modern_trade', 'canteen', 'other']),
+  notes: z.string().trim(),
+  status: z.enum(['active', 'inactive', 'blocked']),
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
+export type RetailerInput = z.infer<typeof retailerSchema>
