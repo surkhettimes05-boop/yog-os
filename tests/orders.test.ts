@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createOrder, cancelOrder } from '@/features/orders/actions'
 import { OrderDetail } from '@/features/orders/order-detail'
 import { OrderForm } from '@/features/orders/order-form'
@@ -27,6 +27,14 @@ const activeProduct = {
   stock_quantity: 8,
   low_stock_threshold: 2,
   status: 'active' as const,
+}
+
+const secondActiveProduct = {
+  ...activeProduct,
+  id: 'product-2',
+  sku: 'YOG-002',
+  name: 'Tomato Mix',
+  selling_price: 18,
 }
 
 const activeRetailer = {
@@ -97,13 +105,13 @@ describe('order actions', () => {
     })
   })
 
-  it('returns RPC errors such as insufficient stock to the operator', async () => {
+  it('maps common RPC errors into user-facing messages', async () => {
     const rpc = vi.fn().mockResolvedValue({ error: { message: 'insufficient stock for product' } })
     vi.mocked(createClient).mockResolvedValue({ rpc } as never)
 
     await expect(createOrder(initialActionState, orderFormData())).resolves.toEqual({
       status: 'error',
-      message: 'insufficient stock for product',
+      message: 'One or more products do not have enough stock for this order.',
     })
   })
 
@@ -118,6 +126,16 @@ describe('order actions', () => {
 
     expect(rpc).toHaveBeenCalledWith('cancel_order', { p_order_id: 'order-1' })
   })
+
+  it('maps cancellation RPC failures into user-facing messages', async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: { message: 'order abc does not exist' } })
+    vi.mocked(createClient).mockResolvedValue({ rpc } as never)
+
+    await expect(cancelOrder('missing-order')).resolves.toEqual({
+      status: 'error',
+      message: 'This order could not be found.',
+    })
+  })
 })
 
 describe('orders UI', () => {
@@ -127,6 +145,68 @@ describe('orders UI', () => {
     expect(screen.getByRole('button', { name: /add item/i })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /masala mix/i })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /shrestha kirana/i })).toBeInTheDocument()
+  })
+
+  it('renders field-level validation feedback from failed submissions', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'Please correct the highlighted fields.',
+      fieldErrors: {
+        retailer_id: ['Required'],
+        payment_status: ['Choose a payment status.'],
+        delivery_status: ['Choose a delivery status.'],
+        items: ['Add at least one item.'],
+      },
+    })
+
+    render(
+      createElement(OrderForm, {
+        products: [activeProduct],
+        retailers: [activeRetailer],
+        action: failedAction,
+      }),
+    )
+
+    fireEvent.submit(screen.getByRole('button', { name: /create order/i }).closest('form')!)
+
+    expect(await screen.findByText('Required')).toBeInTheDocument()
+    expect(screen.getByText('Choose a payment status.')).toBeInTheDocument()
+    expect(screen.getByText('Choose a delivery status.')).toBeInTheDocument()
+    expect(screen.getByText('Add at least one item.')).toBeInTheDocument()
+  })
+
+  it('lets operators remove accidental extra rows while keeping one row present', () => {
+    render(
+      createElement(OrderForm, {
+        products: [activeProduct, secondActiveProduct],
+        retailers: [activeRetailer],
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }))
+    expect(screen.getAllByLabelText(/product/i)).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: /remove item 2/i }))
+    expect(screen.getAllByLabelText(/product/i)).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /remove item 1/i })).not.toBeInTheDocument()
+  })
+
+  it('disables products already selected in sibling rows', () => {
+    render(
+      createElement(OrderForm, {
+        products: [activeProduct, secondActiveProduct],
+        retailers: [activeRetailer],
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }))
+
+    const secondProductSelect = screen.getAllByLabelText(/product/i)[1]
+    expect(
+      Array.from(secondProductSelect.querySelectorAll('option')).find(
+        (option) => option.textContent === 'Masala Mix',
+      ),
+    ).toBeDisabled()
   })
 
   it('keeps detail views immutable with no edit or delete affordances', () => {

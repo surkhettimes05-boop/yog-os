@@ -11,17 +11,27 @@ type DraftItem = {
   unit_price: number
 }
 
+type OrderFormAction = (
+  previousState: OrderActionState,
+  formData: FormData,
+) => Promise<OrderActionState>
+
 const initialOrderActionState: OrderActionState = { status: 'idle' }
 
 export function OrderForm({
   products,
   retailers,
+  action,
 }: {
   products: Product[]
   retailers: Retailer[]
+  action?: OrderFormAction
 }) {
   const [items, setItems] = useState<DraftItem[]>(() => [defaultItem(products)])
-  const [state, formAction, isPending] = useActionState(createOrder, initialOrderActionState)
+  const [state, formAction, isPending] = useActionState(
+    action ?? createOrder,
+    initialOrderActionState,
+  )
   const total = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),
     [items],
@@ -32,6 +42,24 @@ export function OrderForm({
       current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...updates } : item)),
     )
   }
+
+  function removeItem(index: number) {
+    setItems((current) =>
+      current.length === 1 ? current : current.filter((_, itemIndex) => itemIndex !== index),
+    )
+  }
+
+  function addItem() {
+    setItems((current) => {
+      const nextProduct = firstAvailableProduct(products, current)
+      return nextProduct
+        ? [...current, defaultItem([nextProduct])]
+        : current
+    })
+  }
+
+  const fieldErrors = state.status === 'error' ? state.fieldErrors : undefined
+  const canAddItem = Boolean(firstAvailableProduct(products, items))
 
   return (
     <form action={formAction} className="space-y-4 rounded-3xl border border-stone-200 bg-stone-50 p-5">
@@ -49,18 +77,29 @@ export function OrderForm({
             </option>
           ))}
         </select>
+        {fieldErrors?.retailer_id?.[0] ? <span className="block text-xs text-red-700">{fieldErrors.retailer_id[0]}</span> : null}
       </label>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <SelectField label="Payment status" name="payment_status" options={['unpaid', 'partial', 'paid']} />
-        <SelectField label="Delivery status" name="delivery_status" options={['pending', 'confirmed', 'delivered']} />
+        <SelectField
+          errors={fieldErrors?.payment_status}
+          label="Payment status"
+          name="payment_status"
+          options={['unpaid', 'partial', 'paid']}
+        />
+        <SelectField
+          errors={fieldErrors?.delivery_status}
+          label="Delivery status"
+          name="delivery_status"
+          options={['pending', 'confirmed', 'delivered']}
+        />
       </div>
 
       <input name="items" type="hidden" value={JSON.stringify(items)} readOnly />
 
       <div className="space-y-3">
         {items.map((item, index) => (
-          <div className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 md:grid-cols-[1fr_8rem_8rem]" key={index}>
+          <div className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 md:grid-cols-[1fr_8rem_8rem_auto]" key={index}>
             <label className="space-y-2 text-sm text-stone-700">
               <span className="block font-medium">Product</span>
               <select
@@ -75,7 +114,14 @@ export function OrderForm({
                 }}
               >
                 {products.map((product) => (
-                  <option key={product.id} value={product.id}>
+                  <option
+                    disabled={items.some(
+                      (otherItem, otherIndex) =>
+                        otherIndex !== index && otherItem.product_id === product.id,
+                    )}
+                    key={product.id}
+                    value={product.id}
+                  >
                     {product.name}
                   </option>
                 ))}
@@ -94,14 +140,26 @@ export function OrderForm({
               value={item.unit_price}
               onChange={(event) => updateItem(index, { unit_price: Number(event.target.value) })}
             />
+            {items.length > 1 ? (
+              <button
+                aria-label={`Remove item ${index + 1}`}
+                className="self-end rounded-xl border border-stone-300 px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+                onClick={() => removeItem(index)}
+                type="button"
+              >
+                Remove
+              </button>
+            ) : null}
           </div>
         ))}
       </div>
+      {fieldErrors?.items?.[0] ? <p className="text-xs text-red-700">{fieldErrors.items[0]}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           className="rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
-          onClick={() => setItems((current) => [...current, defaultItem(products)])}
+          disabled={!canAddItem}
+          onClick={addItem}
           type="button"
         >
           Add item
@@ -130,14 +188,20 @@ function defaultItem(products: Product[]): DraftItem {
   }
 }
 
+function firstAvailableProduct(products: Product[], items: DraftItem[]) {
+  return products.find((product) => !items.some((item) => item.product_id === product.id))
+}
+
 function SelectField({
   label,
   name,
   options,
+  errors,
 }: {
   label: string
   name: string
   options: string[]
+  errors?: string[]
 }) {
   return (
     <label className="space-y-2 text-sm text-stone-700">
@@ -149,6 +213,7 @@ function SelectField({
           </option>
         ))}
       </select>
+      {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
     </label>
   )
 }

@@ -60,7 +60,7 @@ export async function createOrder(
   })
 
   if (error) {
-    return { status: 'error', message: error.message }
+    return { status: 'error', message: mapCreateOrderRpcError(error.message) }
   }
 
   revalidatePath('/orders')
@@ -72,7 +72,7 @@ export async function cancelOrder(orderId: string): Promise<OrderActionState> {
   const { data, error } = await supabase.rpc('cancel_order', { p_order_id: orderId })
 
   if (error) {
-    return { status: 'error', message: error.message }
+    return { status: 'error', message: mapCancelOrderRpcError(error.message) }
   }
 
   revalidatePath('/orders')
@@ -80,4 +80,32 @@ export async function cancelOrder(orderId: string): Promise<OrderActionState> {
     status: 'success',
     message: data === false ? 'Order was already cancelled.' : 'Order cancelled.',
   }
+}
+
+function mapCreateOrderRpcError(message: string) {
+  if (message.includes('insufficient stock for product')) {
+    return 'One or more products do not have enough stock for this order.'
+  }
+
+  if (message.includes('duplicate products are not allowed')) {
+    return 'Each product can appear only once in an order.'
+  }
+
+  if (message.includes('retailer is blocked or does not exist')) {
+    return 'This retailer is not available for new orders.'
+  }
+
+  if (message.includes('inactive product')) {
+    return 'One or more products are no longer available for ordering.'
+  }
+
+  return 'Unable to save this order. Please try again.'
+}
+
+function mapCancelOrderRpcError(message: string) {
+  if (message.includes('does not exist')) {
+    return 'This order could not be found.'
+  }
+
+  return 'Unable to cancel this order. Please try again.'
 }
