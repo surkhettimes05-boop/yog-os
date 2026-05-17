@@ -17,7 +17,6 @@ written before the migration so the SQL implementation has an explicit target.
 ### `profiles`
 
 - `id` linked to `auth.users(id)`
-- future-facing profile metadata
 - `created_at`, `updated_at`
 
 ### `products`
@@ -27,6 +26,7 @@ written before the migration so the SQL implementation has an explicit target.
   `created_at`, `updated_at`
 - `sku` is unique
 - Checks:
+  - `mrp >= 0`
   - `stock_quantity >= 0`
   - `cost_price >= 0`
   - `selling_price >= 0`
@@ -42,12 +42,19 @@ written before the migration so the SQL implementation has an explicit target.
 - Fields: `id`, `retailer_id`, `order_date`, `payment_status`,
   `delivery_status`, `total_amount`, `created_at`, `updated_at`
 - `retailer_id` references `retailers(id)`
+- Immutable after creation except the intended cancellation transition inside
+  `cancel_order(...)`
+- Direct authenticated writes are not allowed; order creation and cancellation
+  must go through RPCs
 
 ### `order_items`
 
 - Fields: `id`, `order_id`, `product_id`, `quantity`, `unit_price`,
   `line_total`, `created_at`, `updated_at`
 - `quantity > 0`
+- Immutable after creation
+- Direct authenticated writes are not allowed; inserts happen only through
+  `create_order_with_items(...)`
 
 ### `inventory_logs`
 
@@ -69,18 +76,30 @@ written before the migration so the SQL implementation has an explicit target.
 
 - Mutable business tables use an `updated_at` trigger helper.
 - Row-level security is enabled for all app tables.
-- Authenticated users may use v1 data access policies.
-- `inventory_logs` remains append-only: authenticated users may read and insert,
-  but not update or delete logs.
+- Authenticated users may manage products and retailers directly for v1.
+- Direct product management cannot change `stock_quantity`; stock mutations are
+  reserved for transactional inventory functions.
+- Authenticated users may read orders and order items, but transactional RPCs are
+  the only normal path for order creation or cancellation.
+- `inventory_logs` remains append-only: authenticated users may read logs
+  directly, while writes happen only inside transactional functions.
+- Implementation hardening also constrains:
+  - `total_amount >= 0`
+  - `unit_price >= 0`
+  - `line_total >= 0`
+  - `previous_quantity >= 0`
+  - `new_quantity >= 0`
 
 ## RPCs
 
 ### `create_order_with_items(...)`
 
 - Accepts one retailer and one or more order items in a single transaction.
+- Rejects `cancelled` as an order-creation delivery status.
 - Rejects blocked retailers.
 - Rejects inactive products.
 - Rejects insufficient stock.
+- Locks product rows in deterministic product-id order.
 - Creates the order, order items, stock deductions, and `sale` inventory logs
   atomically.
 
@@ -90,6 +109,7 @@ written before the migration so the SQL implementation has an explicit target.
 - Is idempotent.
 - Repeated cancellation attempts do not restore stock twice.
 - Restores stock once and writes reversal inventory logs using `return`.
+- Locks restored product rows in deterministic product-id order.
 
 ## Reporting Rule
 

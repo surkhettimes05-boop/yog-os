@@ -9,7 +9,6 @@ create type public.inventory_change_type as enum ('sale', 'restock', 'adjustment
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  full_name text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -20,7 +19,7 @@ create table public.products (
   name text not null,
   flavor text not null,
   pack_size text not null,
-  mrp numeric(12, 2) not null,
+  mrp numeric(12, 2) not null check (mrp >= 0),
   cost_price numeric(12, 2) not null check (cost_price >= 0),
   selling_price numeric(12, 2) not null check (selling_price >= 0),
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
@@ -95,6 +94,54 @@ begin
 end;
 $$;
 
+create or replace function public.protect_product_stock_quantity()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.stock_quantity is distinct from old.stock_quantity
+    and current_setting('app.allow_stock_update', true) is distinct from 'on' then
+    raise exception 'stock_quantity may only change through transactional inventory functions';
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function public.enforce_order_immutability()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'orders are immutable and cannot be deleted';
+  end if;
+
+  if current_setting('app.order_mutation_context', true) is distinct from 'cancel_order'
+    or old.delivery_status = 'cancelled'
+    or new.delivery_status <> 'cancelled'
+    or new.id is distinct from old.id
+    or new.retailer_id is distinct from old.retailer_id
+    or new.order_date is distinct from old.order_date
+    or new.payment_status is distinct from old.payment_status
+    or new.total_amount is distinct from old.total_amount
+    or new.created_at is distinct from old.created_at then
+    raise exception 'orders are immutable except cancellation through cancel_order';
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function public.enforce_order_item_immutability()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'order_items are immutable after creation';
+end;
+$$;
+
 create trigger profiles_set_updated_at
 before update on public.profiles
 for each row execute function public.set_updated_at();
@@ -103,13 +150,25 @@ create trigger products_set_updated_at
 before update on public.products
 for each row execute function public.set_updated_at();
 
+create trigger products_protect_stock_quantity
+before update on public.products
+for each row execute function public.protect_product_stock_quantity();
+
 create trigger retailers_set_updated_at
 before update on public.retailers
 for each row execute function public.set_updated_at();
 
+create trigger orders_enforce_immutability
+before update or delete on public.orders
+for each row execute function public.enforce_order_immutability();
+
 create trigger orders_set_updated_at
 before update on public.orders
 for each row execute function public.set_updated_at();
+
+create trigger order_items_enforce_immutability
+before update or delete on public.order_items
+for each row execute function public.enforce_order_item_immutability();
 
 create trigger order_items_set_updated_at
 before update on public.order_items
@@ -143,31 +202,23 @@ to authenticated
 using (true)
 with check (true);
 
-create policy "authenticated users can manage orders"
+create policy "authenticated users can read orders"
 on public.orders
-for all
+for select
 to authenticated
-using (true)
-with check (true);
+using (true);
 
-create policy "authenticated users can manage order items"
+create policy "authenticated users can read order items"
 on public.order_items
-for all
+for select
 to authenticated
-using (true)
-with check (true);
+using (true);
 
 create policy "authenticated users can read inventory logs"
 on public.inventory_logs
 for select
 to authenticated
 using (true);
-
-create policy "authenticated users can append inventory logs"
-on public.inventory_logs
-for insert
-to authenticated
-with check (true);
 
 create or replace function public.create_order_with_items(
   p_retailer_id uuid,
@@ -178,6 +229,8 @@ create or replace function public.create_order_with_items(
 )
 returns uuid
 language plpgsql
+security definer
+set search_path = public
 as $$
 declare
   v_order_id uuid;
@@ -198,6 +251,10 @@ begin
       and status <> 'blocked'
   ) then
     raise exception 'retailer is blocked or does not exist';
+  end if;
+
+  if p_delivery_status = 'cancelled' then
+    raise exception 'orders cannot be created with cancelled delivery status';
   end if;
 
   if exists (
@@ -244,6 +301,7 @@ begin
   for v_item in
     select item.product_id, item.quantity, item.unit_price
     from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer, unit_price numeric)
+    order by item.product_id
   loop
     select *
     into v_product
@@ -278,6 +336,8 @@ begin
       v_item.quantity * v_item.unit_price
     );
 
+    perform set_config('app.allow_stock_update', 'on', true);
+
     update public.products
     set stock_quantity = stock_quantity - v_item.quantity
     where id = v_item.product_id;
@@ -311,6 +371,8 @@ $$;
 create or replace function public.cancel_order(p_order_id uuid)
 returns boolean
 language plpgsql
+security definer
+set search_path = public
 as $$
 declare
   v_order public.orders%rowtype;
@@ -331,6 +393,8 @@ begin
     return false;
   end if;
 
+  perform set_config('app.order_mutation_context', 'cancel_order', true);
+
   update public.orders
   set delivery_status = 'cancelled'
   where id = p_order_id;
@@ -339,12 +403,15 @@ begin
     select product_id, quantity
     from public.order_items
     where order_id = p_order_id
+    order by product_id
   loop
     select stock_quantity
     into v_previous_quantity
     from public.products
     where id = v_item.product_id
     for update;
+
+    perform set_config('app.allow_stock_update', 'on', true);
 
     update public.products
     set stock_quantity = stock_quantity + v_item.quantity
@@ -376,6 +443,14 @@ begin
 end;
 $$;
 
+revoke execute on function public.create_order_with_items(
+  uuid,
+  jsonb,
+  date,
+  public.payment_status,
+  public.delivery_status
+) from public;
+
 grant execute on function public.create_order_with_items(
   uuid,
   jsonb,
@@ -383,5 +458,7 @@ grant execute on function public.create_order_with_items(
   public.payment_status,
   public.delivery_status
 ) to authenticated;
+
+revoke execute on function public.cancel_order(uuid) from public;
 
 grant execute on function public.cancel_order(uuid) to authenticated;
