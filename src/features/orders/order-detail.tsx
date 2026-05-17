@@ -7,9 +7,14 @@ import type { Order } from './types'
 export function OrderDetail({ order }: { order: Order }) {
   const [state, setState] = useState<OrderActionState>({ status: 'idle' })
   const [isPending, startTransition] = useTransition()
+  const isCancelled = order.delivery_status === 'cancelled'
 
   return (
-    <div className="space-y-4 rounded-3xl border border-stone-200 bg-stone-50 p-5">
+    <div
+      className={`space-y-4 rounded-3xl border border-stone-200 p-5 ${
+        isCancelled ? 'bg-stone-100 opacity-75' : 'bg-stone-50'
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-stone-950">{order.retailer.shop_name}</h3>
@@ -18,7 +23,13 @@ export function OrderDetail({ order }: { order: Order }) {
         </div>
         <div className="text-right text-sm">
           <p className="capitalize">{order.payment_status}</p>
-          <p className="capitalize">{order.delivery_status}</p>
+          <p
+            className={`capitalize ${
+              isCancelled ? 'rounded-full bg-stone-200 px-2 py-1 text-stone-700' : ''
+            }`}
+          >
+            {order.delivery_status}
+          </p>
         </div>
       </div>
 
@@ -38,7 +49,7 @@ export function OrderDetail({ order }: { order: Order }) {
         <span className="font-semibold text-stone-950">{order.total_amount}</span>
       </div>
 
-      {order.delivery_status !== 'cancelled' ? (
+      {!isCancelled ? (
         <button
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
           disabled={isPending}

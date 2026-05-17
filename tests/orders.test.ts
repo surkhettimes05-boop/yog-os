@@ -238,6 +238,38 @@ describe('orders UI', () => {
     expect(screen.queryByText(/delete order/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cancel order/i })).toBeInTheDocument()
   })
+
+  it('visually distinguishes cancelled orders from active orders', () => {
+    render(
+      createElement(OrderDetail, {
+        order: {
+          id: 'order-2',
+          order_date: '2026-05-18',
+          payment_status: 'paid',
+          delivery_status: 'cancelled',
+          total_amount: 30,
+          retailer: activeRetailer,
+          items: [
+            {
+              id: 'item-1',
+              product_id: activeProduct.id,
+              quantity: 2,
+              unit_price: 15,
+              line_total: 30,
+              product: activeProduct,
+            },
+          ],
+        },
+      }),
+    )
+
+    expect(screen.getByText(/^cancelled$/i)).toHaveClass('bg-stone-200')
+    expect(screen.getByText('Shrestha Kirana').closest('div')?.parentElement?.parentElement).toHaveClass(
+      'bg-stone-100',
+      'opacity-75',
+    )
+    expect(screen.queryByRole('button', { name: /cancel order/i })).not.toBeInTheDocument()
+  })
 })
 
 const initialActionState = { status: 'idle' as const }
