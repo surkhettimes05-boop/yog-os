@@ -118,6 +118,15 @@ begin
 end;
 $$;
 
+create or replace function public.prevent_retailer_deletion()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'retailers cannot be deleted; use status to preserve history';
+end;
+$$;
+
 create or replace function public.enforce_order_immutability()
 returns trigger
 language plpgsql
@@ -171,6 +180,10 @@ for each row execute function public.prevent_product_deletion();
 create trigger retailers_set_updated_at
 before update on public.retailers
 for each row execute function public.set_updated_at();
+
+create trigger retailers_prevent_deletion
+before delete on public.retailers
+for each row execute function public.prevent_retailer_deletion();
 
 create trigger orders_enforce_immutability
 before update or delete on public.orders

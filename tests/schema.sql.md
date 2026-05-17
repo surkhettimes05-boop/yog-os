@@ -40,6 +40,8 @@ written before the migration so the SQL implementation has an explicit target.
 
 - Fields: `id`, `shop_name`, `owner_name`, `phone`, `location`, `shop_type`,
   `notes`, `status`, `created_at`, `updated_at`
+- Retailer history is preserved: use `status` for soft-disabling; hard deletes
+  are rejected at the database layer
 
 ### `orders`
 
