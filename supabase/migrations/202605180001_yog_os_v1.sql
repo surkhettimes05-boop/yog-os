@@ -9,6 +9,7 @@ create type public.inventory_change_type as enum ('sale', 'restock', 'adjustment
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
+  role text not null default 'member',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

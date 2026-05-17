@@ -17,6 +17,8 @@ written before the migration so the SQL implementation has an explicit target.
 ### `profiles`
 
 - `id` linked to `auth.users(id)`
+- `role` is minimal future-facing metadata, defaults to `member`, and does not
+  change v1 authorization behavior
 - `created_at`, `updated_at`
 
 ### `products`
