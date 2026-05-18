@@ -218,19 +218,10 @@ where stock_quantity <= low_stock_threshold;
 create view public.dashboard_summary
 with (security_invoker = true) as
 select
-  (select count(*) from public.retailers) as total_retailers,
-  (select count(*) from public.products) as total_products,
-  (select count(*) from public.orders) as total_orders,
-  (
-    select coalesce(sum(total_amount), 0)
-    from public.orders
-    where delivery_status <> 'cancelled'
-  ) as total_revenue,
-  (
-    select coalesce(sum(cost_price * stock_quantity), 0)
-    from public.products
-  ) as total_inventory_value,
-  (select count(*) from public.low_stock_products) as low_stock_count;
+  (select count(*) from public.orders where delivery_status in ('pending', 'confirmed')) as open_orders,
+  (select count(*) from public.orders where payment_status in ('unpaid', 'partial') and delivery_status <> 'cancelled') as delayed_payment_count,
+  (select count(*) from public.low_stock_products) as low_stock_count,
+  (select count(*) from public.retailers where status = 'inactive') as inactive_retailer_count;
 
 create view public.product_test_summary
 with (security_invoker = true) as

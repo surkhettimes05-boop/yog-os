@@ -3,9 +3,16 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import type { Order } from './types'
 
-export async function listOrders(): Promise<Order[]> {
+export type OrderFilters = {
+  city?: string
+  retailerType?: string
+  dateFrom?: string
+  dateTo?: string
+}
+
+export async function listOrders(filters: OrderFilters = {}): Promise<Order[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
+  let query = supabase
     .from('orders')
     .select(`
       id,
@@ -44,8 +51,11 @@ export async function listOrders(): Promise<Order[]> {
         )
       )
     `)
-    .order('order_date', { ascending: false })
-    .order('created_at', { ascending: false })
+  if (filters.city) query = query.contains('retailer', { location: filters.city })
+  if (filters.retailerType) query = query.eq('retailer.shop_type', filters.retailerType)
+  if (filters.dateFrom) query = query.gte('order_date', filters.dateFrom)
+  if (filters.dateTo) query = query.lte('order_date', filters.dateTo)
+  const { data, error } = await query.order('order_date', { ascending: false }).order('created_at', { ascending: false })
 
   if (error) {
     throw new Error(error.message)

@@ -5,6 +5,7 @@ import { OrderDetail } from '@/features/orders/order-detail'
 import { OrderForm } from '@/features/orders/order-form'
 import { buildOrderPayload } from '@/features/orders/types'
 import { createClient } from '@/lib/supabase/server'
+import { listOrders } from '@/features/orders/queries'
 import { orderSchema } from '@/lib/validation'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -135,6 +136,31 @@ describe('order actions', () => {
       status: 'error',
       message: 'This order could not be found.',
     })
+  })
+})
+
+describe('order queries', () => {
+  it('applies useful filters when provided', async () => {
+    const secondOrder = vi.fn().mockResolvedValue({ data: [], error: null })
+    const firstOrder = vi.fn().mockReturnValue({ order: secondOrder })
+    const lte = vi.fn().mockReturnValue({ order: firstOrder })
+    const gte = vi.fn().mockReturnValue({ lte })
+    const eq = vi.fn().mockReturnValue({ gte })
+    const contains = vi.fn().mockReturnValue({ eq })
+    const select = vi.fn().mockReturnValue({ contains })
+    vi.mocked(createClient).mockResolvedValue({ from: vi.fn().mockReturnValue({ select }) } as never)
+
+    await listOrders({
+      city: 'Kathmandu',
+      retailerType: 'kirana',
+      dateFrom: '2026-05-01',
+      dateTo: '2026-05-31',
+    })
+
+    expect(contains).toHaveBeenCalledWith('retailer', { location: 'Kathmandu' })
+    expect(eq).toHaveBeenCalledWith('retailer.shop_type', 'kirana')
+    expect(gte).toHaveBeenCalledWith('order_date', '2026-05-01')
+    expect(lte).toHaveBeenCalledWith('order_date', '2026-05-31')
   })
 })
 

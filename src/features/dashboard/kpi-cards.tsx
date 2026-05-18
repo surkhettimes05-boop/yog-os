@@ -1,24 +1,16 @@
 import type { DashboardMetrics } from './queries'
 import { Card } from '@/components/ui/card'
 
-const currencyFormatter = new Intl.NumberFormat('en-NP', {
-  style: 'currency',
-  currency: 'NPR',
-  maximumFractionDigits: 2,
-})
-
 export function KpiCards({ metrics }: { metrics: DashboardMetrics }) {
   const cards = [
-    { label: 'Total retailers', value: metrics.totalRetailers.toLocaleString() },
-    { label: 'Total products', value: metrics.totalProducts.toLocaleString() },
-    { label: 'Total orders', value: metrics.totalOrders.toLocaleString() },
-    { label: 'Total revenue', value: currencyFormatter.format(metrics.totalRevenue) },
-    { label: 'Inventory value', value: currencyFormatter.format(metrics.totalInventoryValue) },
+    { label: 'Open orders', value: metrics.openOrders.toLocaleString() },
+    { label: 'Delayed payments', value: metrics.delayedPayments.toLocaleString() },
     { label: 'Low-stock products', value: metrics.lowStockProducts.toLocaleString() },
+    { label: 'Inactive retailers', value: metrics.inactiveRetailers.toLocaleString() },
   ]
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => (
         <Card as="article" className="p-5" key={card.label}>
           <p className="text-sm text-stone-600">{card.label}</p>

@@ -2,7 +2,11 @@ import { createElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { KpiCards } from '@/features/dashboard/kpi-cards'
 import { LowStockList } from '@/features/dashboard/low-stock-list'
-import { getDashboardMetrics, listLowStockProducts } from '@/features/dashboard/queries'
+import {
+  getDashboardMetrics,
+  listDelayedPaymentOrders,
+  listLowStockProducts,
+} from '@/features/dashboard/queries'
 import { createClient } from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -27,13 +31,11 @@ describe('dashboard queries', () => {
 
   it('maps the dashboard summary view into dashboard metric names', async () => {
     const single = vi.fn().mockResolvedValue({
-      data: {
-        total_retailers: 3,
-        total_products: 2,
-        total_orders: 5,
-        total_revenue: 50,
-        total_inventory_value: 90,
+        data: {
+        open_orders: 5,
+        delayed_payment_count: 2,
         low_stock_count: 1,
+        inactive_retailer_count: 3,
       },
       error: null,
     })
@@ -45,14 +47,31 @@ describe('dashboard queries', () => {
     } as never)
 
     await expect(getDashboardMetrics()).resolves.toEqual({
-      totalRetailers: 3,
-      totalProducts: 2,
-      totalOrders: 5,
-      totalRevenue: 50,
-      totalInventoryValue: 90,
+      openOrders: 5,
+      delayedPayments: 2,
       lowStockProducts: 1,
+      inactiveRetailers: 3,
     })
     expect(from).toHaveBeenCalledWith('dashboard_summary')
+  })
+
+  it('reads delayed payment orders for operator alerts', async () => {
+    const delayedOrder = {
+      id: 'order-1',
+      order_date: '2026-04-01',
+      payment_status: 'unpaid',
+      total_amount: 1200,
+      retailers: [{ shop_name: 'Shrestha Kirana', location: 'Kathmandu' }],
+    }
+    const order = vi.fn().mockResolvedValue({ data: [delayedOrder], error: null })
+    const neq = vi.fn().mockReturnValue({ order })
+    const gte = vi.fn().mockReturnValue({ neq })
+    const inFilter = vi.fn().mockReturnValue({ gte })
+    const select = vi.fn().mockReturnValue({ in: inFilter })
+    const from = vi.fn().mockReturnValue({ select })
+    vi.mocked(createClient).mockResolvedValue({ from } as never)
+
+    await expect(listDelayedPaymentOrders({ dateFrom: '2026-05-01' })).resolves.toEqual([delayedOrder])
   })
 
   it('reads low-stock products from the low-stock view', async () => {
@@ -75,22 +94,18 @@ describe('dashboard UI', () => {
     render(
       createElement(KpiCards, {
         metrics: {
-          totalRetailers: 3,
-          totalProducts: 2,
-          totalOrders: 4,
-          totalRevenue: 50,
-          totalInventoryValue: 90,
+          openOrders: 4,
+          delayedPayments: 2,
           lowStockProducts: 1,
+          inactiveRetailers: 3,
         },
       }),
     )
 
-    expect(screen.getByText('Total retailers')).toBeInTheDocument()
-    expect(screen.getByText('Total products')).toBeInTheDocument()
-    expect(screen.getByText('Total orders')).toBeInTheDocument()
-    expect(screen.getByText('Total revenue')).toBeInTheDocument()
-    expect(screen.getByText('Inventory value')).toBeInTheDocument()
+    expect(screen.getByText('Open orders')).toBeInTheDocument()
+    expect(screen.getByText('Delayed payments')).toBeInTheDocument()
     expect(screen.getByText('Low-stock products')).toBeInTheDocument()
+    expect(screen.getByText('Inactive retailers')).toBeInTheDocument()
   })
 
   it('renders low-stock products with their per-product thresholds', () => {
