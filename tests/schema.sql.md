@@ -98,6 +98,27 @@ written before the migration so the SQL implementation has an explicit target.
   - `previous_quantity >= 0`
   - `new_quantity >= 0`
 
+## Dashboard Views
+
+### `low_stock_products`
+
+- Centralizes the low-stock definition for dashboard consumers.
+- Uses the true column-to-column predicate
+  `stock_quantity <= low_stock_threshold`.
+
+### `dashboard_summary`
+
+- Returns compact aggregate values for:
+  - `total_retailers`
+  - `total_products`
+  - `total_orders`
+  - `total_revenue`
+  - `total_inventory_value`
+  - `low_stock_count`
+- Excludes cancelled orders from `total_revenue`.
+- Reuses `low_stock_products` for `low_stock_count` so the dashboard summary and
+  low-stock list cannot drift.
+
 ## RPCs
 
 ### `create_product_with_opening_stock(...)`

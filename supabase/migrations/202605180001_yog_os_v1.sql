@@ -85,6 +85,37 @@ create index inventory_logs_product_id_idx on public.inventory_logs (product_id)
 create index products_status_idx on public.products (status);
 create index retailers_status_idx on public.retailers (status);
 
+create view public.low_stock_products as
+select
+  id,
+  sku,
+  name,
+  flavor,
+  pack_size,
+  stock_quantity,
+  low_stock_threshold,
+  status,
+  created_at,
+  updated_at
+from public.products
+where stock_quantity <= low_stock_threshold;
+
+create view public.dashboard_summary as
+select
+  (select count(*) from public.retailers) as total_retailers,
+  (select count(*) from public.products) as total_products,
+  (select count(*) from public.orders) as total_orders,
+  (
+    select coalesce(sum(total_amount), 0)
+    from public.orders
+    where delivery_status <> 'cancelled'
+  ) as total_revenue,
+  (
+    select coalesce(sum(cost_price * stock_quantity), 0)
+    from public.products
+  ) as total_inventory_value,
+  (select count(*) from public.low_stock_products) as low_stock_count;
+
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
