@@ -105,6 +105,7 @@ written before the migration so the SQL implementation has an explicit target.
 - Centralizes the low-stock definition for dashboard consumers.
 - Uses the true column-to-column predicate
   `stock_quantity <= low_stock_threshold`.
+- Uses security-invoker view semantics so underlying table RLS still applies.
 
 ### `dashboard_summary`
 
@@ -118,6 +119,7 @@ written before the migration so the SQL implementation has an explicit target.
 - Excludes cancelled orders from `total_revenue`.
 - Reuses `low_stock_products` for `low_stock_count` so the dashboard summary and
   low-stock list cannot drift.
+- Uses security-invoker view semantics so underlying table RLS still applies.
 
 ## RPCs
 

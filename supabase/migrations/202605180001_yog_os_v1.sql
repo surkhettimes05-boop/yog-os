@@ -85,7 +85,8 @@ create index inventory_logs_product_id_idx on public.inventory_logs (product_id)
 create index products_status_idx on public.products (status);
 create index retailers_status_idx on public.retailers (status);
 
-create view public.low_stock_products as
+create view public.low_stock_products
+with (security_invoker = true) as
 select
   id,
   sku,
@@ -100,7 +101,8 @@ select
 from public.products
 where stock_quantity <= low_stock_threshold;
 
-create view public.dashboard_summary as
+create view public.dashboard_summary
+with (security_invoker = true) as
 select
   (select count(*) from public.retailers) as total_retailers,
   (select count(*) from public.products) as total_products,
