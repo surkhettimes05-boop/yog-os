@@ -1,4 +1,5 @@
 import type { DashboardMetrics } from './queries'
+import { Card } from '@/components/ui/card'
 
 const currencyFormatter = new Intl.NumberFormat('en-NP', {
   style: 'currency',
@@ -19,10 +20,10 @@ export function KpiCards({ metrics }: { metrics: DashboardMetrics }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((card) => (
-        <article className="rounded-2xl border border-stone-200 bg-stone-50 p-5 shadow-sm" key={card.label}>
+        <Card className="p-5" key={card.label}>
           <p className="text-sm text-stone-600">{card.label}</p>
           <p className="mt-2 text-3xl font-semibold tracking-tight text-stone-950">{card.value}</p>
-        </article>
+        </Card>
       ))}
     </div>
   )

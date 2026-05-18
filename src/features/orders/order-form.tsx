@@ -3,6 +3,10 @@
 import { useActionState, useMemo, useState } from 'react'
 import type { Product } from '@/features/products/types'
 import type { Retailer } from '@/features/retailers/types'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { createOrder, type OrderActionState } from './actions'
 
 type DraftItem = {
@@ -62,7 +66,8 @@ export function OrderForm({
   const canAddItem = Boolean(firstAvailableProduct(products, items))
 
   return (
-    <form action={formAction} className="space-y-4 rounded-3xl border border-stone-200 bg-stone-50 p-5">
+    <Card className="p-5">
+    <form action={formAction} className="space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-stone-950">Create order</h2>
         <p className="text-sm text-stone-600">Items become immutable after creation.</p>
@@ -70,13 +75,13 @@ export function OrderForm({
 
       <label className="block space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Retailer</span>
-        <select className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5" name="retailer_id" required>
+        <Select name="retailer_id" required>
           {retailers.map((retailer) => (
             <option key={retailer.id} value={retailer.id}>
               {retailer.shop_name}
             </option>
           ))}
-        </select>
+        </Select>
         {fieldErrors?.retailer_id?.[0] ? <span className="block text-xs text-red-700">{fieldErrors.retailer_id[0]}</span> : null}
       </label>
 
@@ -102,8 +107,7 @@ export function OrderForm({
           <div className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 md:grid-cols-[1fr_8rem_8rem_auto]" key={index}>
             <label className="space-y-2 text-sm text-stone-700">
               <span className="block font-medium">Product</span>
-              <select
-                className="w-full rounded-xl border border-stone-300 px-3 py-2.5"
+              <Select
                 value={item.product_id}
                 onChange={(event) => {
                   const product = products.find((entry) => entry.id === event.target.value)
@@ -125,7 +129,7 @@ export function OrderForm({
                     {product.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <Field
               label="Quantity"
@@ -141,14 +145,15 @@ export function OrderForm({
               onChange={(event) => updateItem(index, { unit_price: Number(event.target.value) })}
             />
             {items.length > 1 ? (
-              <button
+              <Button
                 aria-label={`Remove item ${index + 1}`}
-                className="self-end rounded-xl border border-stone-300 px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+                className="self-end"
                 onClick={() => removeItem(index)}
                 type="button"
+                variant="secondary"
               >
                 Remove
-              </button>
+              </Button>
             ) : null}
           </div>
         ))}
@@ -156,14 +161,14 @@ export function OrderForm({
       {fieldErrors?.items?.[0] ? <p className="text-xs text-red-700">{fieldErrors.items[0]}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          className="rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
+        <Button
           disabled={!canAddItem}
           onClick={addItem}
           type="button"
+          variant="secondary"
         >
           Add item
-        </button>
+        </Button>
         <p className="text-sm font-medium text-stone-700">Total: {total}</p>
       </div>
 
@@ -173,10 +178,11 @@ export function OrderForm({
         </p>
       ) : null}
 
-      <button disabled={isPending || products.length === 0 || retailers.length === 0} className="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:bg-stone-500" type="submit">
+      <Button disabled={isPending || products.length === 0 || retailers.length === 0} type="submit">
         Create order
-      </button>
+      </Button>
     </form>
+    </Card>
   )
 }
 
@@ -206,13 +212,13 @@ function SelectField({
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
-      <select className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5" defaultValue={options[0]} name={name}>
+      <Select defaultValue={options[0]} name={name}>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
-      </select>
+      </Select>
       {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
     </label>
   )
@@ -228,7 +234,7 @@ function Field(props: {
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{props.label}</span>
-      <input className="w-full rounded-xl border border-stone-300 px-3 py-2.5" min={props.min} onChange={props.onChange} step={props.step} type="number" value={props.value} />
+      <Input min={props.min} onChange={props.onChange} step={props.step} type="number" value={props.value} />
     </label>
   )
 }

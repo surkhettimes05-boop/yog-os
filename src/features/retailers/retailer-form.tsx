@@ -2,6 +2,10 @@
 
 import { useActionState } from 'react'
 import { createRetailer, updateRetailer, type RetailerActionState } from './actions'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import type { Retailer } from './types'
 
 type RetailerFormAction = (
@@ -25,7 +29,8 @@ export function RetailerForm({
   )
 
   return (
-    <form action={formAction} className="grid gap-4 rounded-3xl border border-stone-200 bg-stone-50 p-5 md:grid-cols-2">
+    <Card className="p-5">
+    <form action={formAction} className="grid gap-4 md:grid-cols-2">
       <h2 className="md:col-span-2 text-lg font-semibold text-stone-950">
         {retailer ? 'Edit retailer' : 'Add retailer'}
       </h2>
@@ -35,21 +40,21 @@ export function RetailerForm({
       <Field label="Location" name="location" defaultValue={retailer?.location} errors={state.status === 'error' ? state.fieldErrors?.location : undefined} />
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Shop type</span>
-        <select className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950" defaultValue={retailer?.shop_type ?? 'kirana'} name="shop_type">
+        <Select defaultValue={retailer?.shop_type ?? 'kirana'} name="shop_type">
           <option value="kirana">Kirana</option>
           <option value="wholesaler">Wholesaler</option>
           <option value="modern_trade">Modern trade</option>
           <option value="canteen">Canteen</option>
           <option value="other">Other</option>
-        </select>
+        </Select>
       </label>
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Status</span>
-        <select className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950" defaultValue={retailer?.status ?? 'active'} name="status">
+        <Select defaultValue={retailer?.status ?? 'active'} name="status">
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="blocked">Blocked</option>
-        </select>
+        </Select>
       </label>
       <label className="space-y-2 text-sm text-stone-700 md:col-span-2">
         <span className="block font-medium">Notes</span>
@@ -61,11 +66,12 @@ export function RetailerForm({
         </p>
       ) : null}
       <div className="md:col-span-2">
-        <button disabled={isPending} className="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:bg-stone-500" type="submit">
+        <Button disabled={isPending} type="submit">
           {retailer ? 'Save retailer' : 'Create retailer'}
-        </button>
+        </Button>
       </div>
     </form>
+    </Card>
   )
 }
 
@@ -82,7 +88,7 @@ function Field({
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
-      <input className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950" name={name} required {...props} />
+      <Input name={name} required {...props} />
       {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
     </label>
   )

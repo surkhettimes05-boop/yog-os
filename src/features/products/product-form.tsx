@@ -6,6 +6,10 @@ import {
   updateProduct,
   type ProductActionState,
 } from './actions'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import type { Product } from './types'
 
 type ProductFormAction = (
@@ -29,7 +33,8 @@ export function ProductForm({
   )
 
   return (
-    <form action={formAction} className="grid gap-4 rounded-3xl border border-stone-200 bg-stone-50 p-5 md:grid-cols-2">
+    <Card className="p-5">
+    <form action={formAction} className="grid gap-4 md:grid-cols-2">
       <h2 className="md:col-span-2 text-lg font-semibold text-stone-950">
         {product ? 'Edit product' : 'Add product'}
       </h2>
@@ -60,14 +65,13 @@ export function ProductForm({
       />
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Status</span>
-        <select
-          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950"
+        <Select
           defaultValue={product?.status ?? 'active'}
           name="status"
         >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </select>
+        </Select>
       </label>
       {state.status !== 'idle' ? (
         <p
@@ -82,11 +86,12 @@ export function ProductForm({
         </p>
       ) : null}
       <div className="md:col-span-2">
-        <button disabled={isPending} className="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:bg-stone-500" type="submit">
+        <Button disabled={isPending} type="submit">
           {product ? 'Save product' : 'Create product'}
-        </button>
+        </Button>
       </div>
     </form>
+    </Card>
   )
 }
 
@@ -103,8 +108,7 @@ function Field({
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
-      <input
-        className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950 read-only:bg-stone-100"
+      <Input
         min={props.type === 'number' ? 0 : undefined}
         name={name}
         required

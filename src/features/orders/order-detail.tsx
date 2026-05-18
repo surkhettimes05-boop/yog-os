@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { cancelOrder, type OrderActionState } from './actions'
+import { StatusBadge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import type { Order } from './types'
 
 export function OrderDetail({ order }: { order: Order }) {
@@ -21,15 +23,9 @@ export function OrderDetail({ order }: { order: Order }) {
           <p className="text-sm text-stone-600">{order.order_date}</p>
           <p className="mt-1 text-xs text-stone-500">Immutable after creation.</p>
         </div>
-        <div className="text-right text-sm">
-          <p className="capitalize">{order.payment_status}</p>
-          <p
-            className={`capitalize ${
-              isCancelled ? 'rounded-full bg-stone-200 px-2 py-1 text-stone-700' : ''
-            }`}
-          >
-            {order.delivery_status}
-          </p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <StatusBadge status={order.payment_status} />
+          <StatusBadge status={order.delivery_status} />
         </div>
       </div>
 
@@ -50,8 +46,8 @@ export function OrderDetail({ order }: { order: Order }) {
       </div>
 
       {!isCancelled ? (
-        <button
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+        <Button
+          variant="danger"
           disabled={isPending}
           onClick={() =>
             startTransition(async () => {
@@ -61,7 +57,7 @@ export function OrderDetail({ order }: { order: Order }) {
           type="button"
         >
           Cancel order
-        </button>
+        </Button>
       ) : null}
 
       {state.status !== 'idle' ? (

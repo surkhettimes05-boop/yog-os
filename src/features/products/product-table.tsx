@@ -1,14 +1,16 @@
 import { ProductForm } from './product-form'
 import { ProductStatusForm } from './product-status-form'
+import { StatusBadge, StockBadge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 import type { Product } from './types'
 
 export function ProductTable({ products }: { products: Product[] }) {
   if (products.length === 0) {
-    return <p className="rounded-3xl border border-stone-200 bg-stone-50 p-5 text-sm text-stone-600">No products yet.</p>
+    return <Card className="p-5 text-sm text-stone-600">No products yet. Create the first catalog item above.</Card>
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-stone-200 bg-stone-50">
+    <Card className="overflow-hidden">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-200 text-stone-600">
           <tr>
@@ -35,10 +37,10 @@ export function ProductTable({ products }: { products: Product[] }) {
                 <td className="px-4 py-3">{product.sku}</td>
                 <td className="px-4 py-3">{product.selling_price}</td>
                 <td className="px-4 py-3">
-                  <span>{product.stock_quantity}</span>
-                  {isLowStock ? <span className="ml-2 rounded-full bg-amber-200 px-2 py-1 text-xs text-amber-950">Low stock</span> : null}
+                  <span className="mr-2">{product.stock_quantity}</span>
+                  <StockBadge stock={product.stock_quantity} threshold={product.low_stock_threshold} />
                 </td>
-                <td className="px-4 py-3 capitalize">{product.status}</td>
+                <td className="px-4 py-3"><StatusBadge status={product.status} /></td>
                 <td className="px-4 py-3">
                   <ProductStatusForm currentStatus={product.status} productId={product.id} />
                 </td>
@@ -57,6 +59,6 @@ export function ProductTable({ products }: { products: Product[] }) {
           })}
         </tbody>
       </table>
-    </div>
+    </Card>
   )
 }

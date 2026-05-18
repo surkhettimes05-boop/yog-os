@@ -1,8 +1,10 @@
 import type { LowStockProduct } from './queries'
+import { StockBadge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 
 export function LowStockList({ products }: { products: LowStockProduct[] }) {
   return (
-    <section className="rounded-2xl border border-stone-200 bg-stone-50 p-5 shadow-sm">
+    <Card className="p-5">
       <div>
         <h2 className="text-lg font-semibold text-stone-950">Low-stock products</h2>
         <p className="mt-1 text-sm text-stone-600">Products at or below their own stock threshold.</p>
@@ -21,13 +23,16 @@ export function LowStockList({ products }: { products: LowStockProduct[] }) {
                 <p className="text-sm text-stone-600">{product.sku}</p>
               </div>
               <div className="text-sm sm:text-right">
-                <p className="font-medium text-amber-700">{product.stock_quantity} in stock</p>
+                <div className="flex items-center gap-2 sm:justify-end">
+                  <p className="font-medium text-stone-800">{product.stock_quantity} in stock</p>
+                  <StockBadge stock={product.stock_quantity} threshold={product.low_stock_threshold} />
+                </div>
                 <p className="text-stone-600">Threshold {product.low_stock_threshold}</p>
               </div>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   )
 }

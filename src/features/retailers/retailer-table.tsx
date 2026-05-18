@@ -1,14 +1,16 @@
 import { RetailerForm } from './retailer-form'
 import { RetailerStatusForm } from './retailer-status-form'
+import { StatusBadge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
 import type { Retailer } from './types'
 
 export function RetailerTable({ retailers }: { retailers: Retailer[] }) {
   if (retailers.length === 0) {
-    return <p className="rounded-3xl border border-stone-200 bg-stone-50 p-5 text-sm text-stone-600">No retailers yet.</p>
+    return <Card className="p-5 text-sm text-stone-600">No retailers yet. Add the first shop above.</Card>
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-stone-200 bg-stone-50">
+    <Card className="overflow-hidden">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-200 text-stone-600">
           <tr>
@@ -31,7 +33,7 @@ export function RetailerTable({ retailers }: { retailers: Retailer[] }) {
                 <p className="text-stone-600">{retailer.phone}</p>
               </td>
               <td className="px-4 py-3 capitalize">{retailer.shop_type.replace('_', ' ')}</td>
-              <td className="px-4 py-3 capitalize">{retailer.status}</td>
+              <td className="px-4 py-3"><StatusBadge status={retailer.status} /></td>
               <td className="px-4 py-3">
                 <RetailerStatusForm currentStatus={retailer.status} retailerId={retailer.id} />
               </td>
@@ -49,6 +51,6 @@ export function RetailerTable({ retailers }: { retailers: Retailer[] }) {
           ])}
         </tbody>
       </table>
-    </div>
+    </Card>
   )
 }
