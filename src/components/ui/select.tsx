@@ -7,7 +7,7 @@ export function Select({
   return (
     <select
       className={clsx(
-        'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950 outline-none transition focus:border-amber-700 focus:ring-2 focus:ring-amber-700/15',
+        'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950 outline-none transition focus-visible:border-amber-700 focus-visible:ring-2 focus-visible:ring-amber-700/40',
         className,
       )}
       {...props}

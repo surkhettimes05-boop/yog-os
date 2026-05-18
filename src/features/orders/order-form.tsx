@@ -75,14 +75,19 @@ export function OrderForm({
 
       <label className="block space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Retailer</span>
-        <Select name="retailer_id" required>
+        <Select
+          aria-describedby={fieldErrors?.retailer_id?.[0] ? 'retailer_id-error' : undefined}
+          aria-invalid={Boolean(fieldErrors?.retailer_id?.[0])}
+          name="retailer_id"
+          required
+        >
           {retailers.map((retailer) => (
             <option key={retailer.id} value={retailer.id}>
               {retailer.shop_name}
             </option>
           ))}
         </Select>
-        {fieldErrors?.retailer_id?.[0] ? <span className="block text-xs text-red-700">{fieldErrors.retailer_id[0]}</span> : null}
+        {fieldErrors?.retailer_id?.[0] ? <span className="block text-xs text-red-700" id="retailer_id-error">{fieldErrors.retailer_id[0]}</span> : null}
       </label>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -158,7 +163,7 @@ export function OrderForm({
           </div>
         ))}
       </div>
-      {fieldErrors?.items?.[0] ? <p className="text-xs text-red-700">{fieldErrors.items[0]}</p> : null}
+      {fieldErrors?.items?.[0] ? <p className="text-xs text-red-700" id="items-error">{fieldErrors.items[0]}</p> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
@@ -209,17 +214,19 @@ function SelectField({
   options: string[]
   errors?: string[]
 }) {
+  const errorId = errors?.[0] ? `${name}-error` : undefined
+
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
-      <Select defaultValue={options[0]} name={name}>
+      <Select aria-describedby={errorId} aria-invalid={Boolean(errorId)} defaultValue={options[0]} name={name}>
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
       </Select>
-      {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
+      {errors?.[0] ? <span className="block text-xs text-red-700" id={errorId}>{errors[0]}</span> : null}
     </label>
   )
 }

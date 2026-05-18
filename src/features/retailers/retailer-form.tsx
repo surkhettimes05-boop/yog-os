@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import type { Retailer } from './types'
 
 type RetailerFormAction = (
@@ -40,25 +41,44 @@ export function RetailerForm({
       <Field label="Location" name="location" defaultValue={retailer?.location} errors={state.status === 'error' ? state.fieldErrors?.location : undefined} />
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Shop type</span>
-        <Select defaultValue={retailer?.shop_type ?? 'kirana'} name="shop_type">
+        <Select
+          aria-describedby={state.status === 'error' && state.fieldErrors?.shop_type?.[0] ? 'shop_type-error' : undefined}
+          aria-invalid={Boolean(state.status === 'error' && state.fieldErrors?.shop_type?.[0])}
+          defaultValue={retailer?.shop_type ?? 'kirana'}
+          name="shop_type"
+        >
           <option value="kirana">Kirana</option>
           <option value="wholesaler">Wholesaler</option>
           <option value="modern_trade">Modern trade</option>
           <option value="canteen">Canteen</option>
           <option value="other">Other</option>
         </Select>
+        {state.status === 'error' && state.fieldErrors?.shop_type?.[0] ? <span className="block text-xs text-red-700" id="shop_type-error">{state.fieldErrors.shop_type[0]}</span> : null}
       </label>
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Status</span>
-        <Select defaultValue={retailer?.status ?? 'active'} name="status">
+        <Select
+          aria-describedby={state.status === 'error' && state.fieldErrors?.status?.[0] ? 'status-error' : undefined}
+          aria-invalid={Boolean(state.status === 'error' && state.fieldErrors?.status?.[0])}
+          defaultValue={retailer?.status ?? 'active'}
+          name="status"
+        >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="blocked">Blocked</option>
         </Select>
+        {state.status === 'error' && state.fieldErrors?.status?.[0] ? <span className="block text-xs text-red-700" id="status-error">{state.fieldErrors.status[0]}</span> : null}
       </label>
       <label className="space-y-2 text-sm text-stone-700 md:col-span-2">
         <span className="block font-medium">Notes</span>
-        <textarea className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950" defaultValue={retailer?.notes ?? ''} name="notes" rows={3} />
+        <Textarea
+          aria-describedby={state.status === 'error' && state.fieldErrors?.notes?.[0] ? 'notes-error' : undefined}
+          aria-invalid={Boolean(state.status === 'error' && state.fieldErrors?.notes?.[0])}
+          defaultValue={retailer?.notes ?? ''}
+          name="notes"
+          rows={3}
+        />
+        {state.status === 'error' && state.fieldErrors?.notes?.[0] ? <span className="block text-xs text-red-700" id="notes-error">{state.fieldErrors.notes[0]}</span> : null}
       </label>
       {state.status !== 'idle' ? (
         <p className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>
@@ -85,11 +105,13 @@ function Field({
   name: string
   errors?: string[]
 } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const errorId = errors?.[0] ? `${name}-error` : undefined
+
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
-      <Input name={name} required {...props} />
-      {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
+      <Input aria-describedby={errorId} aria-invalid={Boolean(errorId)} name={name} required {...props} />
+      {errors?.[0] ? <span className="block text-xs text-red-700" id={errorId}>{errors[0]}</span> : null}
     </label>
   )
 }

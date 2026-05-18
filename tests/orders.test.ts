@@ -170,6 +170,8 @@ describe('orders UI', () => {
     fireEvent.submit(screen.getByRole('button', { name: /create order/i }).closest('form')!)
 
     expect(await screen.findByText('Required')).toBeInTheDocument()
+    expect(screen.getByLabelText(/retailer/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/retailer/i)).toHaveAttribute('aria-describedby', 'retailer_id-error')
     expect(screen.getByText('Choose a payment status.')).toBeInTheDocument()
     expect(screen.getByText('Choose a delivery status.')).toBeInTheDocument()
     expect(screen.getByText('Add at least one item.')).toBeInTheDocument()

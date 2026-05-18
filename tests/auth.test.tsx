@@ -32,6 +32,13 @@ describe('login page', () => {
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
   })
+
+  it('uses shared focus-visible control styling', () => {
+    render(<LoginPage />)
+
+    expect(screen.getByLabelText(/email/i)).toHaveClass('focus-visible:ring-2')
+    expect(screen.getByRole('button', { name: /sign in/i })).toHaveClass('bg-amber-700')
+  })
 })
 
 describe('login form', () => {

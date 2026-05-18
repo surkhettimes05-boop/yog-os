@@ -1,11 +1,19 @@
 import { clsx } from 'clsx'
+import type { ComponentPropsWithoutRef, ElementType } from 'react'
 
-export function Card({
+type CardProps<T extends ElementType> = {
+  as?: T
+} & ComponentPropsWithoutRef<T>
+
+export function Card<T extends ElementType = 'div'>({
+  as,
   className,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: CardProps<T>) {
+  const Component = as ?? 'div'
+
   return (
-    <div
+    <Component
       className={clsx('rounded-2xl border border-stone-200 bg-stone-50 shadow-sm', className)}
       {...props}
     />

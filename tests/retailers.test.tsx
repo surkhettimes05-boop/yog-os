@@ -99,6 +99,9 @@ describe('retailer form', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Please correct the highlighted fields.')
     expect(screen.getByText('Required')).toBeInTheDocument()
+    expect(screen.getByLabelText(/shop name/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/shop name/i)).toHaveAttribute('aria-describedby', 'shop_name-error')
+    expect(screen.getByText('Required')).toHaveAttribute('id', 'shop_name-error')
   })
 })
 

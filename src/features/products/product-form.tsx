@@ -66,12 +66,15 @@ export function ProductForm({
       <label className="space-y-2 text-sm text-stone-700">
         <span className="block font-medium">Status</span>
         <Select
+          aria-describedby={state.status === 'error' && state.fieldErrors?.status?.[0] ? 'status-error' : undefined}
+          aria-invalid={Boolean(state.status === 'error' && state.fieldErrors?.status?.[0])}
           defaultValue={product?.status ?? 'active'}
           name="status"
         >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </Select>
+        {state.status === 'error' && state.fieldErrors?.status?.[0] ? <span className="block text-xs text-red-700" id="status-error">{state.fieldErrors.status[0]}</span> : null}
       </label>
       {state.status !== 'idle' ? (
         <p
@@ -105,16 +108,20 @@ function Field({
   name: string
   errors?: string[]
 } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const errorId = errors?.[0] ? `${name}-error` : undefined
+
   return (
     <label className="space-y-2 text-sm text-stone-700">
       <span className="block font-medium">{label}</span>
       <Input
+        aria-describedby={errorId}
+        aria-invalid={Boolean(errorId)}
         min={props.type === 'number' ? 0 : undefined}
         name={name}
         required
         {...props}
       />
-      {errors?.[0] ? <span className="block text-xs text-red-700">{errors[0]}</span> : null}
+      {errors?.[0] ? <span className="block text-xs text-red-700" id={errorId}>{errors[0]}</span> : null}
     </label>
   )
 }

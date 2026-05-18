@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
 
 export function LoginForm() {
@@ -42,9 +44,8 @@ export function LoginForm() {
         <label className="block text-sm font-medium text-stone-700" htmlFor="email">
           Email
         </label>
-        <input
+        <Input
           autoComplete="email"
-          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950 outline-none transition focus:border-stone-500"
           id="email"
           name="email"
           required
@@ -56,9 +57,8 @@ export function LoginForm() {
         <label className="block text-sm font-medium text-stone-700" htmlFor="password">
           Password
         </label>
-        <input
+        <Input
           autoComplete="current-password"
-          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-stone-950 outline-none transition focus:border-stone-500"
           id="password"
           name="password"
           required
@@ -72,13 +72,13 @@ export function LoginForm() {
         </p>
       ) : null}
 
-      <button
-        className="w-full rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-500"
+      <Button
+        className="w-full"
         disabled={isSubmitting}
         type="submit"
       >
         {isSubmitting ? 'Signing in…' : 'Sign in'}
-      </button>
+      </Button>
     </form>
   )
 }

@@ -20,7 +20,7 @@ export function KpiCards({ metrics }: { metrics: DashboardMetrics }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((card) => (
-        <Card className="p-5" key={card.label}>
+        <Card as="article" className="p-5" key={card.label}>
           <p className="text-sm text-stone-600">{card.label}</p>
           <p className="mt-2 text-3xl font-semibold tracking-tight text-stone-950">{card.value}</p>
         </Card>

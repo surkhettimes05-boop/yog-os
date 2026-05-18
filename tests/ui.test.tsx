@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 
 describe('shared ui primitives', () => {
   it('renders compact controls with shared visual treatment', () => {
@@ -15,6 +16,7 @@ describe('shared ui primitives', () => {
         <Select aria-label="Status">
           <option>Active</option>
         </Select>
+        <Textarea aria-label="Notes" />
         <Badge>Ready</Badge>
       </>,
     )
@@ -22,8 +24,17 @@ describe('shared ui primitives', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('rounded-xl')
     expect(screen.getByText('Summary')).toHaveClass('rounded-2xl')
     expect(screen.getByLabelText('SKU')).toHaveClass('border-stone-300')
+    expect(screen.getByLabelText('SKU')).toHaveClass('focus-visible:ring-2')
     expect(screen.getByLabelText('Status')).toHaveClass('border-stone-300')
+    expect(screen.getByLabelText('Status')).toHaveClass('focus-visible:ring-2')
+    expect(screen.getByLabelText('Notes')).toHaveClass('border-stone-300')
     expect(screen.getByText('Ready')).toHaveClass('rounded-full')
+  })
+
+  it('preserves semantic wrappers when callers choose a card element', () => {
+    render(<Card as="article">Revenue</Card>)
+
+    expect(screen.getByText('Revenue').tagName).toBe('ARTICLE')
   })
 })
 

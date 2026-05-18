@@ -153,6 +153,21 @@ describe('product form', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('SKU already exists')
   })
+
+  it('links field errors to invalid controls', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'Please correct the highlighted fields.',
+      fieldErrors: { sku: ['Required'] },
+    })
+
+    render(<ProductForm action={failedAction} />)
+    fireEvent.submit(screen.getByRole('button', { name: /create product/i }).closest('form')!)
+
+    expect(await screen.findByText('Required')).toHaveAttribute('id', 'sku-error')
+    expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-describedby', 'sku-error')
+  })
 })
 
 describe('product queries', () => {
