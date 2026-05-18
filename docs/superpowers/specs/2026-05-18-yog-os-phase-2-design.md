@@ -61,9 +61,9 @@ The page includes lab-specific summary cards:
 - average taste score
 - average crunch score
 - percentage who would buy again
-- latest retailer feedback
+- Latest Field Insight
 
-The latest retailer feedback card is sourced from the newest non-archived field report because retailer observations are useful context for product decisions.
+The Latest Field Insight card is sourced from the newest non-archived field report because retailer observations are useful context for product decisions.
 
 ### `/field-reports`
 
