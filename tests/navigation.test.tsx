@@ -1,6 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { AppShell } from '@/components/app-shell'
-import { fieldReportSchema, productTestSchema } from '@/lib/validation'
+import {
+  batchSchema,
+  competitorReportSchema,
+  fieldReportSchema,
+  inventoryMovementSchema,
+  productTestSchema,
+} from '@/lib/validation'
 
 describe('phase 2 navigation and validation', () => {
   it('renders product tests and field reports navigation links', () => {
@@ -17,6 +23,15 @@ describe('phase 2 navigation and validation', () => {
     expect(screen.getByRole('link', { name: 'Field Reports' })).toHaveAttribute(
       'href',
       '/field-reports',
+    )
+    expect(screen.getByRole('link', { name: 'Operations Intelligence' })).toHaveAttribute(
+      'href',
+      '/operations-intelligence',
+    )
+    expect(screen.getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '/inventory')
+    expect(screen.getByRole('link', { name: 'Competitor Reports' })).toHaveAttribute(
+      'href',
+      '/competitor-reports',
     )
   })
 
@@ -48,5 +63,43 @@ describe('phase 2 navigation and validation', () => {
     })
 
     expect(result.success).toBe(true)
+  })
+
+  it('accepts operations intelligence workflow payloads', () => {
+    expect(
+      batchSchema.safeParse({
+        batch_code: 'B-001',
+        product_id: 'product-1',
+        production_date: '2026-05-18',
+        expiry_date: '2026-11-18',
+        quantity_produced: 100,
+        quantity_remaining: 100,
+        production_cost: 2500,
+      }).success,
+    ).toBe(true)
+
+    expect(
+      inventoryMovementSchema.safeParse({
+        product_id: 'product-1',
+        batch_id: 'batch-1',
+        movement_type: 'dispatch',
+        quantity: 10,
+        source: 'warehouse',
+        destination: 'retailer',
+        notes: '',
+      }).success,
+    ).toBe(true)
+
+    expect(
+      competitorReportSchema.safeParse({
+        retailer_id: 'retailer-1',
+        competitor_brand: 'Brand X',
+        product_name: 'Masala Chips',
+        price: 25,
+        shelf_visibility: 'eye_level',
+        retailer_feedback: 'Selling fast',
+        notes: '',
+      }).success,
+    ).toBe(true)
   })
 })

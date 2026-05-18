@@ -11,6 +11,8 @@ written before the migration so the SQL implementation has an explicit target.
 - `payment_status`: `unpaid`, `partial`, `paid`
 - `delivery_status`: `pending`, `confirmed`, `delivered`, `cancelled`
 - `inventory_change_type`: `sale`, `restock`, `adjustment`, `return`, `damage`
+- `inventory_movement_type`: `production`, `dispatch`, `return`, `damage`, `adjustment`
+- `shelf_visibility`: `eye_level`, `mid_shelf`, `low_shelf`, `not_visible`
 
 ## Tables
 
@@ -94,6 +96,27 @@ written before the migration so the SQL implementation has an explicit target.
 - Field-report history is preserved: archive with `archived_at`; hard deletes
   are rejected at the database layer
 
+### `batches`
+
+- Fields: `id`, `batch_code`, `product_id`, `production_date`, `expiry_date`,
+  `quantity_produced`, `quantity_remaining`, `production_cost`, `created_at`
+- `product_id` references `products(id)`
+- `batch_code` is unique
+
+### `inventory_movements`
+
+- Fields: `id`, `product_id`, `batch_id`, `movement_type`, `quantity`, `source`,
+  `destination`, `notes`, `created_at`
+- `product_id` references `products(id)`
+- `batch_id` references `batches(id)`
+- Writes remain explicit operator actions in this phase
+
+### `competitor_reports`
+
+- Fields: `id`, `retailer_id`, `competitor_brand`, `product_name`, `price`,
+  `shelf_visibility`, `retailer_feedback`, `notes`, `created_at`
+- `retailer_id` references `retailers(id)`
+
 ## Indexes
 
 - `orders(retailer_id)`
@@ -109,6 +132,10 @@ written before the migration so the SQL implementation has an explicit target.
 - `field_reports(archived_at)`
 - `field_reports(visit_date desc)`
 - `field_reports(next_follow_up_date)`
+- `batches(product_id)`
+- `inventory_movements(product_id)`
+- `inventory_movements(batch_id)`
+- `competitor_reports(retailer_id)`
 
 ## Shared Behavior
 
@@ -167,6 +194,20 @@ written before the migration so the SQL implementation has an explicit target.
 
 - Returns the newest non-archived field report for Product Testing Lab context.
 - Uses `visit_date desc`, then `created_at desc` to select the latest report.
+- Uses security-invoker view semantics so underlying table RLS still applies.
+
+### `operations_intelligence_summary`
+
+- Returns compact aggregate values for:
+  - `average_reorder_cycle_days`
+  - `repeat_retailer_percentage`
+  - `top_moving_sku`
+- Excludes cancelled orders from reorder calculations.
+- Uses security-invoker view semantics so underlying table RLS still applies.
+
+### `inactive_retailers`
+
+- Returns retailers whose `status = 'inactive'`.
 - Uses security-invoker view semantics so underlying table RLS still applies.
 
 ## RPCs

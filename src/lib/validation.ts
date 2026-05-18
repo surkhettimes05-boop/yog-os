@@ -71,6 +71,36 @@ export const fieldReportSchema = z.object({
   notes: z.string().trim(),
 })
 
+export const batchSchema = z.object({
+  batch_code: requiredText,
+  product_id: requiredText,
+  production_date: requiredText,
+  expiry_date: requiredText,
+  quantity_produced: quantity,
+  quantity_remaining: quantity,
+  production_cost: money,
+})
+
+export const inventoryMovementSchema = z.object({
+  product_id: requiredText,
+  batch_id: requiredText,
+  movement_type: z.enum(['production', 'dispatch', 'return', 'damage', 'adjustment']),
+  quantity: z.preprocess(rejectBlankNumericInput, z.coerce.number().int().positive()),
+  source: requiredText,
+  destination: requiredText,
+  notes: z.string().trim(),
+})
+
+export const competitorReportSchema = z.object({
+  retailer_id: requiredText,
+  competitor_brand: requiredText,
+  product_name: requiredText,
+  price: money,
+  shelf_visibility: z.enum(['eye_level', 'mid_shelf', 'low_shelf', 'not_visible']),
+  retailer_feedback: z.string().trim(),
+  notes: z.string().trim(),
+})
+
 export const contentIdeaSchema = z.object({
   title: requiredText,
   platform: requiredText,
@@ -97,5 +127,8 @@ export type RetailerInput = z.infer<typeof retailerSchema>
 export type OrderInput = z.infer<typeof orderSchema>
 export type ProductTestInput = z.infer<typeof productTestSchema>
 export type FieldReportInput = z.infer<typeof fieldReportSchema>
+export type BatchInput = z.infer<typeof batchSchema>
+export type InventoryMovementInput = z.infer<typeof inventoryMovementSchema>
+export type CompetitorReportInput = z.infer<typeof competitorReportSchema>
 export type ContentIdeaInput = z.infer<typeof contentIdeaSchema>
 export type AiInsightInput = z.infer<typeof aiInsightSchema>

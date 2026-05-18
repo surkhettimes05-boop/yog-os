@@ -8,6 +8,8 @@ create type public.delivery_status as enum ('pending', 'confirmed', 'delivered',
 create type public.inventory_change_type as enum ('sale', 'restock', 'adjustment', 'return', 'damage');
 create type public.content_status as enum ('idea', 'drafted', 'approved', 'posted');
 create type public.insight_priority as enum ('low', 'medium', 'high');
+create type public.inventory_movement_type as enum ('production', 'dispatch', 'return', 'damage', 'adjustment');
+create type public.shelf_visibility as enum ('eye_level', 'mid_shelf', 'low_shelf', 'not_visible');
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -138,6 +140,42 @@ create table public.ai_insights (
   archived_at timestamptz
 );
 
+create table public.batches (
+  id uuid primary key default gen_random_uuid(),
+  batch_code text not null unique,
+  product_id uuid not null references public.products (id),
+  production_date date not null,
+  expiry_date date not null,
+  quantity_produced integer not null check (quantity_produced >= 0),
+  quantity_remaining integer not null check (quantity_remaining >= 0),
+  production_cost numeric(12, 2) not null check (production_cost >= 0),
+  created_at timestamptz not null default now()
+);
+
+create table public.inventory_movements (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id),
+  batch_id uuid not null references public.batches (id),
+  movement_type public.inventory_movement_type not null,
+  quantity integer not null check (quantity > 0),
+  source text not null,
+  destination text not null,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table public.competitor_reports (
+  id uuid primary key default gen_random_uuid(),
+  retailer_id uuid not null references public.retailers (id),
+  competitor_brand text not null,
+  product_name text not null,
+  price numeric(12, 2) not null check (price >= 0),
+  shelf_visibility public.shelf_visibility not null,
+  retailer_feedback text,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
 create index orders_retailer_id_idx on public.orders (retailer_id);
 create index orders_delivery_status_idx on public.orders (delivery_status);
 create index order_items_order_id_idx on public.order_items (order_id);
@@ -156,6 +194,10 @@ create index content_ideas_archived_at_idx on public.content_ideas (archived_at)
 create index content_ideas_scheduled_date_idx on public.content_ideas (scheduled_date);
 create index ai_insights_priority_idx on public.ai_insights (priority);
 create index ai_insights_archived_at_idx on public.ai_insights (archived_at);
+create index batches_product_id_idx on public.batches (product_id);
+create index inventory_movements_product_id_idx on public.inventory_movements (product_id);
+create index inventory_movements_batch_id_idx on public.inventory_movements (batch_id);
+create index competitor_reports_retailer_id_idx on public.competitor_reports (retailer_id);
 
 create view public.low_stock_products
 with (security_invoker = true) as
@@ -219,6 +261,49 @@ from public.field_reports
 where archived_at is null
 order by visit_date desc, created_at desc
 limit 1;
+
+create view public.operations_intelligence_summary
+with (security_invoker = true) as
+with retailer_orders as (
+  select
+    retailer_id,
+    order_date,
+    lag(order_date) over (partition by retailer_id order by order_date) as previous_order_date
+  from public.orders
+  where delivery_status <> 'cancelled'
+),
+repeat_retailers as (
+  select retailer_id
+  from public.orders
+  where delivery_status <> 'cancelled'
+  group by retailer_id
+  having count(*) > 1
+),
+top_sku as (
+  select p.sku
+  from public.order_items oi
+  join public.orders o on o.id = oi.order_id
+  join public.products p on p.id = oi.product_id
+  where o.delivery_status <> 'cancelled'
+  group by p.sku
+  order by sum(oi.quantity) desc, p.sku
+  limit 1
+)
+select
+  coalesce(avg(order_date - previous_order_date), 0)::numeric as average_reorder_cycle_days,
+  coalesce(
+    100.0 * (select count(*) from repeat_retailers) / nullif((select count(*) from public.retailers), 0),
+    0
+  ) as repeat_retailer_percentage,
+  (select sku from top_sku) as top_moving_sku
+from retailer_orders
+where previous_order_date is not null;
+
+create view public.inactive_retailers
+with (security_invoker = true) as
+select id, shop_name, status
+from public.retailers
+where status = 'inactive';
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -421,6 +506,9 @@ alter table public.product_tests enable row level security;
 alter table public.field_reports enable row level security;
 alter table public.content_ideas enable row level security;
 alter table public.ai_insights enable row level security;
+alter table public.batches enable row level security;
+alter table public.inventory_movements enable row level security;
+alter table public.competitor_reports enable row level security;
 
 create policy "authenticated users can read own profile"
 on public.profiles
@@ -507,6 +595,15 @@ on public.content_ideas for all to authenticated using (true) with check (true);
 
 create policy "authenticated users can manage ai insights"
 on public.ai_insights for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage batches"
+on public.batches for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage inventory movements"
+on public.inventory_movements for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage competitor reports"
+on public.competitor_reports for all to authenticated using (true) with check (true);
 
 create or replace function public.create_product_with_opening_stock(
   p_sku text,

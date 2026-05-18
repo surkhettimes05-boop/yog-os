@@ -7,6 +7,9 @@ const navigation = [
   { href: '/orders', label: 'Orders' },
   { href: '/product-tests', label: 'Product Tests' },
   { href: '/field-reports', label: 'Field Reports' },
+  { href: '/operations-intelligence', label: 'Operations Intelligence' },
+  { href: '/inventory', label: 'Inventory' },
+  { href: '/competitor-reports', label: 'Competitor Reports' },
   { href: '/content-engine', label: 'Content Engine' },
   { href: '/ai-insights', label: 'AI Insights' },
 ]
