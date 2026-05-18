@@ -164,9 +164,37 @@ describe('product form', () => {
     render(<ProductForm action={failedAction} />)
     fireEvent.submit(screen.getByRole('button', { name: /create product/i }).closest('form')!)
 
-    expect(await screen.findByText('Required')).toHaveAttribute('id', 'sku-error')
+    const error = await screen.findByText('Required')
+    expect(error.id).toMatch(/sku-error$/)
     expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-describedby', 'sku-error')
+    expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-describedby', error.id)
+  })
+
+  it('keeps described-by targets unique across multiple form instances', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'Please correct the highlighted fields.',
+      fieldErrors: { sku: ['Required'] },
+    })
+
+    render(
+      <>
+        <ProductForm action={failedAction} />
+        <ProductForm action={failedAction} />
+      </>,
+    )
+
+    screen.getAllByRole('button', { name: /create product/i }).forEach((button) => {
+      fireEvent.submit(button.closest('form')!)
+    })
+
+    const errors = await screen.findAllByText('Required')
+    const describedByIds = errors.map((error) => error.id)
+    const skuInputs = screen.getAllByLabelText(/sku/i)
+
+    expect(errors).toHaveLength(2)
+    expect(new Set(describedByIds).size).toBe(2)
+    skuInputs.forEach((input) => expect(describedByIds).toContain(input.getAttribute('aria-describedby')))
   })
 })
 

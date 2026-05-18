@@ -100,8 +100,36 @@ describe('retailer form', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Please correct the highlighted fields.')
     expect(screen.getByText('Required')).toBeInTheDocument()
     expect(screen.getByLabelText(/shop name/i)).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByLabelText(/shop name/i)).toHaveAttribute('aria-describedby', 'shop_name-error')
-    expect(screen.getByText('Required')).toHaveAttribute('id', 'shop_name-error')
+    const error = screen.getByText('Required')
+    expect(error.id).toMatch(/shop_name-error$/)
+    expect(screen.getByLabelText(/shop name/i)).toHaveAttribute('aria-describedby', error.id)
+  })
+
+  it('keeps described-by targets unique across multiple form instances', async () => {
+    const failedAction = vi.fn().mockResolvedValue({
+      status: 'error',
+      message: 'Please correct the highlighted fields.',
+      fieldErrors: { shop_name: ['Required'] },
+    })
+
+    render(
+      <>
+        <RetailerForm action={failedAction} />
+        <RetailerForm action={failedAction} />
+      </>,
+    )
+
+    screen.getAllByRole('button', { name: /create retailer/i }).forEach((button) => {
+      fireEvent.submit(button.closest('form')!)
+    })
+
+    const errors = await screen.findAllByText('Required')
+    const describedByIds = errors.map((error) => error.id)
+    const shopNameInputs = screen.getAllByLabelText(/shop name/i)
+
+    expect(errors).toHaveLength(2)
+    expect(new Set(describedByIds).size).toBe(2)
+    shopNameInputs.forEach((input) => expect(describedByIds).toContain(input.getAttribute('aria-describedby')))
   })
 })
 
