@@ -22,6 +22,47 @@ psql "$env:DATABASE_URL" -f supabase/seed/yog-os-nepal-fmcg-demo.sql
 
 or use the equivalent SQL execution path for your local Supabase setup.
 
+## Local demo login
+
+For local/demo verification only, create the deterministic demo user after the
+local Supabase stack is running:
+
+```powershell
+@'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  'http://127.0.0.1:54321',
+  '<local-secret-key-from-npx-supabase-status>',
+  { auth: { autoRefreshToken: false, persistSession: false } },
+)
+
+const email = 'demo-verifier@yog.local'
+const password = 'DemoPass123!'
+const { data } = await supabase.auth.admin.listUsers()
+
+if (!data.users.some((user) => user.email === email)) {
+  const { error } = await supabase.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  })
+
+  if (error) throw error
+}
+'@ | node --input-type=module -
+```
+
+Then sign in normally through `/login` with:
+
+```txt
+demo-verifier@yog.local
+DemoPass123!
+```
+
+This is a local/demo only helper for seeded verification. It does not bypass the
+normal auth flow and is not intended for hosted or production Supabase projects.
+
 ## Idempotency
 
 The seed pack is intentionally idempotent:

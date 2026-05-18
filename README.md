@@ -63,6 +63,47 @@ npx supabase status
 
 Copy the local API URL and anon key from that output into `.env.local`.
 
+For local/demo only seeded verification, create the deterministic demo user
+against the local Supabase stack using the local secret key shown by
+`npx supabase status`:
+
+```powershell
+@'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  'http://127.0.0.1:54321',
+  '<local-secret-key-from-npx-supabase-status>',
+  { auth: { autoRefreshToken: false, persistSession: false } },
+)
+
+const email = 'demo-verifier@yog.local'
+const password = 'DemoPass123!'
+const { data } = await supabase.auth.admin.listUsers()
+
+if (!data.users.some((user) => user.email === email)) {
+  const { error } = await supabase.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  })
+
+  if (error) throw error
+}
+'@ | node --input-type=module -
+```
+
+Then sign in normally through `/login` with:
+
+```txt
+demo-verifier@yog.local
+DemoPass123!
+```
+
+This keeps verification honest: it creates a real local auth user, uses the
+normal sign-in flow, and does not change production auth behavior or add any
+bypass.
+
 ### Option B: hosted Supabase project
 
 Create or choose a Supabase project, then authenticate and link this checkout:
