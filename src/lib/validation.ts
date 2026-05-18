@@ -121,6 +121,57 @@ export const aiInsightSchema = z.object({
   source_module: requiredText,
 })
 
+const operationalScore = z.preprocess(
+  rejectBlankNumericInput,
+  z.coerce.number().int().min(1).max(5),
+)
+const timurIntensity = z.preprocess(
+  rejectBlankNumericInput,
+  z.coerce.number().int().min(0).max(5),
+)
+const nonNegativeInteger = z.preprocess(
+  rejectBlankNumericInput,
+  z.coerce.number().int().min(0),
+)
+
+export const flavorVersionSchema = z.object({
+  product_id: requiredText,
+  version_name: requiredText,
+  spice_level: operationalScore,
+  crunch_level: operationalScore,
+  salt_level: operationalScore,
+  timur_intensity: timurIntensity,
+  notes: z.string().trim(),
+})
+
+export const consumptionObservationSchema = z.object({
+  tester_name: requiredText,
+  flavor_version_id: requiredText,
+  finished_pack: z.coerce.boolean(),
+  shared_with_others: z.coerce.boolean(),
+  asked_to_buy_again: z.coerce.boolean(),
+  reaction_notes: z.string().trim(),
+})
+
+export const packagingTestSchema = z.object({
+  product_id: requiredText,
+  test_type: requiredText,
+  damage_found: z.coerce.boolean(),
+  seal_quality: operationalScore,
+  moisture_issue: z.coerce.boolean(),
+  shelf_visibility_score: operationalScore,
+  notes: z.string().trim(),
+})
+
+export const reorderAnalysisSchema = z.object({
+  retailer_id: requiredText,
+  product_id: requiredText,
+  days_to_reorder: nonNegativeInteger,
+  reorder_count: nonNegativeInteger,
+  payment_delay: nonNegativeInteger,
+  notes: z.string().trim(),
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
 export type RetailerInput = z.infer<typeof retailerSchema>
@@ -132,3 +183,7 @@ export type InventoryMovementInput = z.infer<typeof inventoryMovementSchema>
 export type CompetitorReportInput = z.infer<typeof competitorReportSchema>
 export type ContentIdeaInput = z.infer<typeof contentIdeaSchema>
 export type AiInsightInput = z.infer<typeof aiInsightSchema>
+export type FlavorVersionInput = z.infer<typeof flavorVersionSchema>
+export type ConsumptionObservationInput = z.infer<typeof consumptionObservationSchema>
+export type PackagingTestInput = z.infer<typeof packagingTestSchema>
+export type ReorderAnalysisInput = z.infer<typeof reorderAnalysisSchema>

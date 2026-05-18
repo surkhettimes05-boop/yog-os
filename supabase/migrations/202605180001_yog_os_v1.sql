@@ -176,6 +176,52 @@ create table public.competitor_reports (
   created_at timestamptz not null default now()
 );
 
+create table public.flavor_versions (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id),
+  version_name text not null,
+  spice_level integer not null check (spice_level between 1 and 5),
+  crunch_level integer not null check (crunch_level between 1 and 5),
+  salt_level integer not null check (salt_level between 1 and 5),
+  timur_intensity integer not null check (timur_intensity between 0 and 5),
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table public.consumption_observations (
+  id uuid primary key default gen_random_uuid(),
+  tester_name text not null,
+  flavor_version_id uuid not null references public.flavor_versions (id),
+  finished_pack boolean not null,
+  shared_with_others boolean not null,
+  asked_to_buy_again boolean not null,
+  reaction_notes text,
+  created_at timestamptz not null default now()
+);
+
+create table public.packaging_tests (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products (id),
+  test_type text not null,
+  damage_found boolean not null,
+  seal_quality integer not null check (seal_quality between 1 and 5),
+  moisture_issue boolean not null,
+  shelf_visibility_score integer not null check (shelf_visibility_score between 1 and 5),
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table public.reorder_analysis (
+  id uuid primary key default gen_random_uuid(),
+  retailer_id uuid not null references public.retailers (id),
+  product_id uuid not null references public.products (id),
+  days_to_reorder integer not null check (days_to_reorder >= 0),
+  reorder_count integer not null check (reorder_count >= 0),
+  payment_delay integer not null check (payment_delay >= 0),
+  notes text,
+  created_at timestamptz not null default now()
+);
+
 create index orders_retailer_id_idx on public.orders (retailer_id);
 create index orders_delivery_status_idx on public.orders (delivery_status);
 create index order_items_order_id_idx on public.order_items (order_id);
@@ -198,6 +244,11 @@ create index batches_product_id_idx on public.batches (product_id);
 create index inventory_movements_product_id_idx on public.inventory_movements (product_id);
 create index inventory_movements_batch_id_idx on public.inventory_movements (batch_id);
 create index competitor_reports_retailer_id_idx on public.competitor_reports (retailer_id);
+create index flavor_versions_product_id_idx on public.flavor_versions (product_id);
+create index consumption_observations_flavor_version_id_idx on public.consumption_observations (flavor_version_id);
+create index packaging_tests_product_id_idx on public.packaging_tests (product_id);
+create index reorder_analysis_retailer_id_idx on public.reorder_analysis (retailer_id);
+create index reorder_analysis_product_id_idx on public.reorder_analysis (product_id);
 
 create view public.low_stock_products
 with (security_invoker = true) as
@@ -295,6 +346,114 @@ with (security_invoker = true) as
 select id, shop_name, status
 from public.retailers
 where status = 'inactive';
+
+create view public.flavor_performance_summary
+with (security_invoker = true) as
+with product_test_scores as (
+  select
+    product_id,
+    version_name,
+    avg(taste_score) as average_taste_score,
+    avg(crunch_score) as average_crunch_score
+  from public.product_tests
+  where archived_at is null
+  group by product_id, version_name
+),
+observation_signals as (
+  select
+    flavor_version_id,
+    coalesce(
+      100.0 * count(*) filter (where asked_to_buy_again) / nullif(count(*), 0),
+      0
+    ) as repeat_intent_percentage,
+    coalesce(
+      100.0 * count(*) filter (where finished_pack) / nullif(count(*), 0),
+      0
+    ) as finished_pack_percentage,
+    count(*) filter (
+      where reaction_notes ilike any (array['%complaint%', '%too salty%', '%too spicy%', '%stale%', '%negative%'])
+    ) as complaint_count
+  from public.consumption_observations
+  group by flavor_version_id
+)
+select
+  fv.id as flavor_version_id,
+  fv.product_id,
+  p.name as product_name,
+  p.sku as product_sku,
+  fv.version_name,
+  pts.average_taste_score,
+  pts.average_crunch_score,
+  coalesce(os.repeat_intent_percentage, 0) as repeat_intent_percentage,
+  coalesce(os.finished_pack_percentage, 0) as finished_pack_percentage,
+  coalesce(os.complaint_count, 0) as complaint_count
+from public.flavor_versions fv
+join public.products p on p.id = fv.product_id
+left join product_test_scores pts
+  on pts.product_id = fv.product_id
+ and pts.version_name = fv.version_name
+left join observation_signals os on os.flavor_version_id = fv.id;
+
+create view public.packaging_issue_summary
+with (security_invoker = true) as
+select
+  p.id as product_id,
+  p.name as product_name,
+  p.sku as product_sku,
+  count(pt.id) filter (where pt.damage_found or pt.moisture_issue) as issue_count,
+  count(pt.id) filter (where pt.moisture_issue) as moisture_issue_count,
+  count(pt.id) filter (where pt.damage_found) as damage_count,
+  avg(pt.shelf_visibility_score) as average_shelf_visibility_score,
+  (
+    select latest.notes
+    from public.packaging_tests latest
+    where latest.product_id = p.id
+      and (latest.damage_found or latest.moisture_issue)
+    order by latest.created_at desc, latest.id desc
+    limit 1
+  ) as latest_issue_note
+from public.products p
+left join public.packaging_tests pt on pt.product_id = p.id
+group by p.id, p.name, p.sku;
+
+create view public.reorder_behavior_summary
+with (security_invoker = true) as
+select
+  ra.retailer_id,
+  r.shop_name as retailer_name,
+  ra.product_id,
+  p.name as product_name,
+  p.sku as product_sku,
+  avg(ra.days_to_reorder) as average_days_to_reorder,
+  sum(ra.reorder_count) as reorder_count,
+  avg(ra.payment_delay) as average_payment_delay
+from public.reorder_analysis ra
+join public.retailers r on r.id = ra.retailer_id
+join public.products p on p.id = ra.product_id
+group by ra.retailer_id, r.shop_name, ra.product_id, p.name, p.sku;
+
+create view public.validation_dashboard_summary
+with (security_invoker = true) as
+select
+  (
+    select fps.version_name
+    from public.flavor_performance_summary fps
+    order by fps.repeat_intent_percentage desc, fps.average_taste_score desc nulls last, fps.version_name
+    limit 1
+  ) as best_performing_flavor,
+  (
+    select rbs.product_name
+    from public.reorder_behavior_summary rbs
+    order by rbs.average_days_to_reorder asc, rbs.reorder_count desc, rbs.product_name
+    limit 1
+  ) as fastest_reorder_product,
+  coalesce((select sum(pis.issue_count) from public.packaging_issue_summary pis), 0) as packaging_issue_count,
+  (
+    select rbs.retailer_name
+    from public.reorder_behavior_summary rbs
+    order by rbs.reorder_count desc, rbs.average_days_to_reorder asc, rbs.retailer_name
+    limit 1
+  ) as strongest_repeat_retailer;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -500,6 +659,10 @@ alter table public.ai_insights enable row level security;
 alter table public.batches enable row level security;
 alter table public.inventory_movements enable row level security;
 alter table public.competitor_reports enable row level security;
+alter table public.flavor_versions enable row level security;
+alter table public.consumption_observations enable row level security;
+alter table public.packaging_tests enable row level security;
+alter table public.reorder_analysis enable row level security;
 
 create policy "authenticated users can read own profile"
 on public.profiles
@@ -595,6 +758,18 @@ on public.inventory_movements for all to authenticated using (true) with check (
 
 create policy "authenticated users can manage competitor reports"
 on public.competitor_reports for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage flavor versions"
+on public.flavor_versions for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage consumption observations"
+on public.consumption_observations for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage packaging tests"
+on public.packaging_tests for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage reorder analysis"
+on public.reorder_analysis for all to authenticated using (true) with check (true);
 
 create or replace function public.create_product_with_opening_stock(
   p_sku text,

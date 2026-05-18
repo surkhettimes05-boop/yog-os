@@ -6,6 +6,7 @@ const navigation = [
   { href: '/retailers', label: 'Retailers' },
   { href: '/orders', label: 'Orders' },
   { href: '/product-tests', label: 'Product Tests' },
+  { href: '/product-validation', label: 'Product Validation' },
   { href: '/field-reports', label: 'Field Reports' },
   { href: '/operations-intelligence', label: 'Operations Intelligence' },
   { href: '/inventory', label: 'Inventory' },

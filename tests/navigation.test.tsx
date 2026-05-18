@@ -28,6 +28,10 @@ describe('phase 2 navigation and validation', () => {
       'href',
       '/operations-intelligence',
     )
+    expect(screen.getByRole('link', { name: 'Product Validation' })).toHaveAttribute(
+      'href',
+      '/product-validation',
+    )
     expect(screen.getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '/inventory')
     expect(screen.getByRole('link', { name: 'Competitor Reports' })).toHaveAttribute(
       'href',

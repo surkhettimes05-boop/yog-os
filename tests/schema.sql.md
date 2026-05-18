@@ -117,6 +117,39 @@ written before the migration so the SQL implementation has an explicit target.
   `shelf_visibility`, `retailer_feedback`, `notes`, `created_at`
 - `retailer_id` references `retailers(id)`
 
+### `flavor_versions`
+
+- Fields: `id`, `product_id`, `version_name`, `spice_level`, `crunch_level`,
+  `salt_level`, `timur_intensity`, `notes`, `created_at`
+- `product_id` references `products(id)`
+- Spice, crunch, and salt levels are bounded integer scores from `1` to `5`;
+  `timur_intensity` accepts `0` to `5` so a version can explicitly record no
+  timur.
+
+### `consumption_observations`
+
+- Append-only fields: `id`, `tester_name`, `flavor_version_id`,
+  `finished_pack`, `shared_with_others`, `asked_to_buy_again`,
+  `reaction_notes`, `created_at`
+- `flavor_version_id` references `flavor_versions(id)`
+
+### `packaging_tests`
+
+- Append-only fields: `id`, `product_id`, `test_type`, `damage_found`,
+  `seal_quality`, `moisture_issue`, `shelf_visibility_score`, `notes`,
+  `created_at`
+- `product_id` references `products(id)`
+- `seal_quality` and `shelf_visibility_score` are bounded integer scores from
+  `1` to `5`
+
+### `reorder_analysis`
+
+- Append-only fields: `id`, `retailer_id`, `product_id`, `days_to_reorder`,
+  `reorder_count`, `payment_delay`, `notes`, `created_at`
+- `retailer_id` references `retailers(id)`
+- `product_id` references `products(id)`
+- `days_to_reorder`, `reorder_count`, and `payment_delay` cannot be negative
+
 ## Indexes
 
 - `orders(retailer_id)`
@@ -136,6 +169,11 @@ written before the migration so the SQL implementation has an explicit target.
 - `inventory_movements(product_id)`
 - `inventory_movements(batch_id)`
 - `competitor_reports(retailer_id)`
+- `flavor_versions(product_id)`
+- `consumption_observations(flavor_version_id)`
+- `packaging_tests(product_id)`
+- `reorder_analysis(retailer_id)`
+- `reorder_analysis(product_id)`
 
 ## Shared Behavior
 
@@ -209,6 +247,27 @@ written before the migration so the SQL implementation has an explicit target.
 
 - Returns retailers whose `status = 'inactive'`.
 - Uses security-invoker view semantics so underlying table RLS still applies.
+
+### `flavor_performance_summary`
+
+- Returns one row per flavor version with linked product metadata, product-test
+  taste/crunch averages, repeat-intent percentage, finished-pack percentage,
+  and complaint count.
+
+### `packaging_issue_summary`
+
+- Returns one row per product with issue counts, moisture counts, damage counts,
+  average shelf visibility, and latest issue note.
+
+### `reorder_behavior_summary`
+
+- Returns one row per retailer/product pair with average reorder days, reorder
+  count, average payment delay, and linked product/retailer metadata.
+
+### `validation_dashboard_summary`
+
+- Returns one compact row containing the best-performing flavor, fastest reorder
+  product, packaging issue count, and strongest repeat retailer.
 
 ## RPCs
 
