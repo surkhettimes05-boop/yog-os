@@ -5,6 +5,8 @@ const navigation = [
   { href: '/products', label: 'Products' },
   { href: '/retailers', label: 'Retailers' },
   { href: '/orders', label: 'Orders' },
+  { href: '/product-tests', label: 'Product Tests' },
+  { href: '/field-reports', label: 'Field Reports' },
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {

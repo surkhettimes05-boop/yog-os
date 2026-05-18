@@ -44,7 +44,36 @@ export const orderSchema = z.object({
   items: z.array(orderItemSchema).min(1),
 })
 
+const score = z.preprocess(
+  rejectBlankNumericInput,
+  z.coerce.number().int().min(1).max(5),
+)
+
+export const productTestSchema = z.object({
+  tester_name: requiredText,
+  age_group: requiredText,
+  product_id: requiredText,
+  version_name: requiredText,
+  taste_score: score,
+  crunch_score: score,
+  spice_score: score,
+  would_buy_again: z.coerce.boolean(),
+  comments: z.string().trim(),
+})
+
+export const fieldReportSchema = z.object({
+  retailer_id: requiredText,
+  visit_date: requiredText,
+  competitor_products_seen: z.string().trim(),
+  retailer_feedback: z.string().trim(),
+  shelf_placement: z.string().trim(),
+  next_follow_up_date: z.string().trim(),
+  notes: z.string().trim(),
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
 export type RetailerInput = z.infer<typeof retailerSchema>
 export type OrderInput = z.infer<typeof orderSchema>
+export type ProductTestInput = z.infer<typeof productTestSchema>
+export type FieldReportInput = z.infer<typeof fieldReportSchema>
