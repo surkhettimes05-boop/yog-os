@@ -17,7 +17,7 @@ export function DelayedPaymentList({ orders }: { orders: DelayedPaymentOrder[] }
           {orders.map((order) => (
             <li className="flex items-center justify-between py-3" key={order.id}>
               <div>
-                <p className="font-medium">{order.retailers[0]?.shop_name ?? 'Unknown retailer'}</p>
+                <p className="font-medium">{order.retailers?.[0]?.shop_name ?? 'Unknown retailer'}</p>
                 <p className="text-sm text-stone-600">{order.order_date}</p>
               </div>
               <p className="text-sm font-medium text-amber-800">{money.format(order.total_amount)}</p>

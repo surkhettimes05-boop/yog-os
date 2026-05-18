@@ -25,7 +25,7 @@ export async function getProductTestSummary(): Promise<ProductTestSummary> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('product_test_summary')
-    .select('average_taste_score, average_crunch_score, would_buy_again_percent')
+    .select('average_taste_score, average_crunch_score, would_buy_again_percentage')
     .single()
 
   if (error) throw new Error(error.message)
@@ -33,7 +33,7 @@ export async function getProductTestSummary(): Promise<ProductTestSummary> {
   return {
     averageTasteScore: Number(data.average_taste_score ?? 0),
     averageCrunchScore: Number(data.average_crunch_score ?? 0),
-    wouldBuyAgainPercent: Number(data.would_buy_again_percent ?? 0),
+    wouldBuyAgainPercent: Number(data.would_buy_again_percentage ?? 0),
   }
 }
 

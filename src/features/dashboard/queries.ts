@@ -40,7 +40,7 @@ export type DelayedPaymentOrder = {
   order_date: string
   payment_status: 'unpaid' | 'partial'
   total_amount: number
-  retailers: { shop_name: string; location: string }[]
+  retailers: { shop_name: string; location: string }[] | null
 }
 
 const dashboardProductColumns =
@@ -88,7 +88,9 @@ export async function listDelayedPaymentOrders(filters: DashboardFilters = {}): 
   const supabase = await createClient()
   let query = supabase
     .from('orders')
-    .select('id, order_date, payment_status, total_amount, retailers(shop_name, location)')
+    .select(
+      'id, order_date, payment_status, total_amount, retailers!inner(shop_name, location, shop_type)',
+    )
     .in('payment_status', ['unpaid', 'partial'])
 
   if (filters.dateFrom) query = query.gte('order_date', filters.dateFrom)

@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { KpiCards } from '@/features/dashboard/kpi-cards'
 import { LowStockList } from '@/features/dashboard/low-stock-list'
+import { DelayedPaymentList } from '@/features/dashboard/delayed-payment-list'
 import {
   getDashboardMetrics,
   listDelayedPaymentOrders,
@@ -74,6 +75,22 @@ describe('dashboard queries', () => {
     await expect(listDelayedPaymentOrders({ dateFrom: '2026-05-01' })).resolves.toEqual([delayedOrder])
   })
 
+  it('uses an inner retailer relation so retailer filters exclude non-matching orders', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null })
+    const neq = vi.fn().mockReturnValue({ order })
+    const eq = vi.fn().mockReturnValue({ neq })
+    const inFilter = vi.fn().mockReturnValue({ eq })
+    const select = vi.fn().mockReturnValue({ in: inFilter })
+    const from = vi.fn().mockReturnValue({ select })
+    vi.mocked(createClient).mockResolvedValue({ from } as never)
+
+    await listDelayedPaymentOrders({ city: 'Kathmandu' })
+
+    expect(select).toHaveBeenCalledWith(
+      'id, order_date, payment_status, total_amount, retailers!inner(shop_name, location, shop_type)',
+    )
+  })
+
   it('reads low-stock products from the low-stock view', async () => {
     const orderBySku = vi.fn().mockResolvedValue({ data: [lowStockProduct], error: null })
     const orderByName = vi.fn().mockReturnValue({ order: orderBySku })
@@ -114,5 +131,23 @@ describe('dashboard UI', () => {
     expect(screen.getByText('Masala Mix')).toBeInTheDocument()
     expect(screen.getByText('4 in stock')).toBeInTheDocument()
     expect(screen.getByText('Threshold 10')).toBeInTheDocument()
+  })
+
+  it('renders delayed payments even when a filtered retailer relation is missing', () => {
+    render(
+      createElement(DelayedPaymentList, {
+        orders: [
+          {
+            id: 'order-1',
+            order_date: '2026-05-08',
+            payment_status: 'partial',
+            total_amount: 1200,
+            retailers: null,
+          },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('Unknown retailer')).toBeInTheDocument()
   })
 })
