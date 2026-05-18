@@ -1,9 +1,6 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import type { Product } from '@/features/products/types'
-
-type InventoryProduct = Pick<Product, 'cost_price' | 'stock_quantity'>
 
 export type DashboardMetrics = {
   totalRetailers: number
@@ -14,61 +11,59 @@ export type DashboardMetrics = {
   lowStockProducts: number
 }
 
-const dashboardProductColumns =
-  'id, sku, name, flavor, pack_size, mrp, cost_price, selling_price, stock_quantity, low_stock_threshold, status'
-
-export function calculateInventoryValue(products: InventoryProduct[]) {
-  return products.reduce(
-    (total, product) => total + product.cost_price * product.stock_quantity,
-    0,
-  )
+export type LowStockProduct = {
+  id: string
+  sku: string
+  name: string
+  flavor: string
+  pack_size: string
+  stock_quantity: number
+  low_stock_threshold: number
+  status: 'active' | 'inactive'
 }
+
+type DashboardSummaryRow = {
+  total_retailers: number
+  total_products: number
+  total_orders: number
+  total_revenue: number
+  total_inventory_value: number
+  low_stock_count: number
+}
+
+const dashboardProductColumns =
+  'id, sku, name, flavor, pack_size, stock_quantity, low_stock_threshold, status'
 
 export async function getDashboardMetrics(): Promise<DashboardMetrics> {
   const supabase = await createClient()
-  const [retailersResult, productsResult, orderCountResult, revenueResult] = await Promise.all([
-    supabase.from('retailers').select('id', { count: 'exact', head: true }),
-    supabase
-      .from('products')
-      .select('cost_price, stock_quantity, low_stock_threshold', { count: 'exact' }),
-    supabase.from('orders').select('id', { count: 'exact', head: true }),
-    supabase.from('orders').select('total_amount').neq('delivery_status', 'cancelled'),
-  ])
+  const { data, error } = await supabase
+    .from('dashboard_summary')
+    .select(
+      'total_retailers, total_products, total_orders, total_revenue, total_inventory_value, low_stock_count',
+    )
+    .single()
 
-  if (retailersResult.error) {
-    throw new Error(retailersResult.error.message)
-  }
-  if (productsResult.error) {
-    throw new Error(productsResult.error.message)
-  }
-  if (orderCountResult.error) {
-    throw new Error(orderCountResult.error.message)
-  }
-  if (revenueResult.error) {
-    throw new Error(revenueResult.error.message)
+  if (error) {
+    throw new Error(error.message)
   }
 
-  const products = productsResult.data ?? []
-  const revenueOrders = revenueResult.data ?? []
+  const summary = data as DashboardSummaryRow
 
   return {
-    totalRetailers: retailersResult.count ?? 0,
-    totalProducts: productsResult.count ?? 0,
-    totalOrders: orderCountResult.count ?? 0,
-    totalRevenue: revenueOrders.reduce((total, order) => total + order.total_amount, 0),
-    totalInventoryValue: calculateInventoryValue(products),
-    lowStockProducts: products.filter(
-      (product) => product.stock_quantity <= product.low_stock_threshold,
-    ).length,
+    totalRetailers: summary.total_retailers,
+    totalProducts: summary.total_products,
+    totalOrders: summary.total_orders,
+    totalRevenue: summary.total_revenue,
+    totalInventoryValue: summary.total_inventory_value,
+    lowStockProducts: summary.low_stock_count,
   }
 }
 
-export async function listLowStockProducts(): Promise<Product[]> {
+export async function listLowStockProducts(): Promise<LowStockProduct[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
-    .from('products')
+    .from('low_stock_products')
     .select(dashboardProductColumns)
-    .filter('stock_quantity', 'lte', 'low_stock_threshold')
     .order('name')
     .order('sku')
 
@@ -76,5 +71,5 @@ export async function listLowStockProducts(): Promise<Product[]> {
     throw new Error(error.message)
   }
 
-  return (data ?? []) as Product[]
+  return (data ?? []) as LowStockProduct[]
 }

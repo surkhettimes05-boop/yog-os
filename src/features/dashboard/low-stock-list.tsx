@@ -1,6 +1,6 @@
-import type { Product } from '@/features/products/types'
+import type { LowStockProduct } from './queries'
 
-export function LowStockList({ products }: { products: Product[] }) {
+export function LowStockList({ products }: { products: LowStockProduct[] }) {
   return (
     <section className="rounded-2xl border border-stone-200 bg-stone-50 p-5 shadow-sm">
       <div>

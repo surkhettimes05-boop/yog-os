@@ -2,11 +2,7 @@ import { createElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { KpiCards } from '@/features/dashboard/kpi-cards'
 import { LowStockList } from '@/features/dashboard/low-stock-list'
-import {
-  calculateInventoryValue,
-  getDashboardMetrics,
-  listLowStockProducts,
-} from '@/features/dashboard/queries'
+import { getDashboardMetrics, listLowStockProducts } from '@/features/dashboard/queries'
 import { createClient } from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -19,57 +15,33 @@ const lowStockProduct = {
   name: 'Masala Mix',
   flavor: 'Masala',
   pack_size: '50g',
-  mrp: 20,
-  cost_price: 10,
-  selling_price: 15,
   stock_quantity: 4,
   low_stock_threshold: 10,
   status: 'active' as const,
 }
-
-describe('dashboard helpers', () => {
-  it('sums cost price times stock quantity for inventory value', () => {
-    expect(
-      calculateInventoryValue([
-        { cost_price: 10, stock_quantity: 5 },
-        { cost_price: 20, stock_quantity: 2 },
-      ]),
-    ).toBe(90)
-  })
-})
 
 describe('dashboard queries', () => {
   beforeEach(() => {
     vi.mocked(createClient).mockReset()
   })
 
-  it('returns counts, non-cancelled revenue, and inventory value', async () => {
-    const retailerSelect = vi.fn().mockResolvedValue({ count: 3, error: null })
-    const productSelect = vi.fn().mockResolvedValue({
-      count: 2,
-      data: [
-        { cost_price: 10, stock_quantity: 5, low_stock_threshold: 5 },
-        { cost_price: 20, stock_quantity: 2, low_stock_threshold: 1 },
-      ],
+  it('maps the dashboard summary view into dashboard metric names', async () => {
+    const single = vi.fn().mockResolvedValue({
+      data: {
+        total_retailers: 3,
+        total_products: 2,
+        total_orders: 5,
+        total_revenue: 50,
+        total_inventory_value: 90,
+        low_stock_count: 1,
+      },
       error: null,
     })
-    const orderCountSelect = vi.fn().mockResolvedValue({ count: 5, error: null })
-    const revenueNeq = vi.fn().mockResolvedValue({
-      data: [{ total_amount: 30 }, { total_amount: 20 }],
-      error: null,
-    })
-    const revenueSelect = vi.fn().mockReturnValue({ neq: revenueNeq })
-    const ordersFrom = vi
-      .fn()
-      .mockReturnValueOnce({ select: orderCountSelect })
-      .mockReturnValueOnce({ select: revenueSelect })
+    const select = vi.fn().mockReturnValue({ single })
+    const from = vi.fn().mockReturnValue({ select })
 
     vi.mocked(createClient).mockResolvedValue({
-      from: vi.fn((table: string) => {
-        if (table === 'retailers') return { select: retailerSelect }
-        if (table === 'products') return { select: productSelect }
-        return ordersFrom()
-      }),
+      from,
     } as never)
 
     await expect(getDashboardMetrics()).resolves.toEqual({
@@ -80,21 +52,21 @@ describe('dashboard queries', () => {
       totalInventoryValue: 90,
       lowStockProducts: 1,
     })
-    expect(revenueNeq).toHaveBeenCalledWith('delivery_status', 'cancelled')
+    expect(from).toHaveBeenCalledWith('dashboard_summary')
   })
 
-  it('filters low-stock products using each product threshold', async () => {
+  it('reads low-stock products from the low-stock view', async () => {
     const orderBySku = vi.fn().mockResolvedValue({ data: [lowStockProduct], error: null })
     const orderByName = vi.fn().mockReturnValue({ order: orderBySku })
-    const filter = vi.fn().mockReturnValue({ order: orderByName })
-    const select = vi.fn().mockReturnValue({ filter })
+    const select = vi.fn().mockReturnValue({ order: orderByName })
+    const from = vi.fn().mockReturnValue({ select })
 
     vi.mocked(createClient).mockResolvedValue({
-      from: vi.fn().mockReturnValue({ select }),
+      from,
     } as never)
 
     await expect(listLowStockProducts()).resolves.toEqual([lowStockProduct])
-    expect(filter).toHaveBeenCalledWith('stock_quantity', 'lte', 'low_stock_threshold')
+    expect(from).toHaveBeenCalledWith('low_stock_products')
   })
 })
 
