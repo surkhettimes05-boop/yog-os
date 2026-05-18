@@ -2,7 +2,13 @@ import { KpiCards } from '@/features/dashboard/kpi-cards'
 import { DelayedPaymentList } from '@/features/dashboard/delayed-payment-list'
 import { DashboardFilterBar } from '@/features/dashboard/filter-bar'
 import { LowStockList } from '@/features/dashboard/low-stock-list'
-import { getDashboardMetrics, listDelayedPaymentOrders, listLowStockProducts } from '@/features/dashboard/queries'
+import {
+  getDashboardMetrics,
+  getDashboardValidationSummary,
+  listDelayedPaymentOrders,
+  listLowStockProducts,
+} from '@/features/dashboard/queries'
+import { ValidationSummaryCards } from '@/features/dashboard/validation-summary-cards'
 import { listActiveProducts } from '@/features/products/queries'
 
 export default async function DashboardPage({
@@ -11,8 +17,9 @@ export default async function DashboardPage({
   searchParams?: Promise<Record<string, string | undefined>>
 }) {
   const filters = (await searchParams) ?? {}
-  const [metrics, lowStockProducts, delayedPayments, products] = await Promise.all([
+  const [metrics, validationSummary, lowStockProducts, delayedPayments, products] = await Promise.all([
     getDashboardMetrics(),
+    getDashboardValidationSummary(),
     listLowStockProducts(filters),
     listDelayedPaymentOrders(filters),
     listActiveProducts(),
@@ -31,6 +38,7 @@ export default async function DashboardPage({
         values={filters}
       />
       <KpiCards metrics={metrics} />
+      <ValidationSummaryCards summary={validationSummary} />
       <div className="grid gap-6 xl:grid-cols-2">
         <LowStockList products={lowStockProducts} />
         <DelayedPaymentList orders={delayedPayments} />

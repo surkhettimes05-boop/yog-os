@@ -5,9 +5,11 @@ import { LowStockList } from '@/features/dashboard/low-stock-list'
 import { DelayedPaymentList } from '@/features/dashboard/delayed-payment-list'
 import {
   getDashboardMetrics,
+  getDashboardValidationSummary,
   listDelayedPaymentOrders,
   listLowStockProducts,
 } from '@/features/dashboard/queries'
+import { ValidationSummaryCards } from '@/features/dashboard/validation-summary-cards'
 import { createClient } from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -104,6 +106,29 @@ describe('dashboard queries', () => {
     await expect(listLowStockProducts()).resolves.toEqual([lowStockProduct])
     expect(from).toHaveBeenCalledWith('low_stock_products')
   })
+
+  it('maps validation dashboard summary signals for global surfacing', async () => {
+    const single = vi.fn().mockResolvedValue({
+      data: {
+        best_performing_flavor: 'Masala Crunch v2',
+        fastest_reorder_product: 'Masala Crunch',
+        packaging_issue_count: 3,
+        strongest_repeat_retailer: 'Shrestha Kirana',
+      },
+      error: null,
+    })
+    const select = vi.fn().mockReturnValue({ single })
+    const from = vi.fn().mockReturnValue({ select })
+    vi.mocked(createClient).mockResolvedValue({ from } as never)
+
+    await expect(getDashboardValidationSummary()).resolves.toEqual({
+      bestPerformingFlavor: 'Masala Crunch v2',
+      fastestReorderProduct: 'Masala Crunch',
+      packagingIssueCount: 3,
+      strongestRepeatRetailer: 'Shrestha Kirana',
+    })
+    expect(from).toHaveBeenCalledWith('validation_dashboard_summary')
+  })
 })
 
 describe('dashboard UI', () => {
@@ -149,5 +174,26 @@ describe('dashboard UI', () => {
     )
 
     expect(screen.getByText('Unknown retailer')).toBeInTheDocument()
+  })
+
+  it('renders compact product validation signals for operator attention', () => {
+    render(
+      createElement(ValidationSummaryCards, {
+        summary: {
+          bestPerformingFlavor: 'Masala Crunch v2',
+          fastestReorderProduct: 'Masala Crunch',
+          packagingIssueCount: 3,
+          strongestRepeatRetailer: 'Shrestha Kirana',
+        },
+      }),
+    )
+
+    expect(screen.getByText('Best performing flavor')).toBeInTheDocument()
+    expect(screen.getByText('Masala Crunch v2')).toBeInTheDocument()
+    expect(screen.getByText('Fastest reorder product')).toBeInTheDocument()
+    expect(screen.getByText('Masala Crunch')).toBeInTheDocument()
+    expect(screen.getByText('Packaging issues')).toBeInTheDocument()
+    expect(screen.getByText('3 open signals')).toBeInTheDocument()
+    expect(screen.getByText('Shrestha Kirana')).toBeInTheDocument()
   })
 })

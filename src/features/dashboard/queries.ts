@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import type { ValidationDashboardSummary } from '@/features/product-validation/types'
 
 export type DashboardMetrics = {
   openOrders: number
@@ -18,6 +19,13 @@ export type LowStockProduct = {
   stock_quantity: number
   low_stock_threshold: number
   status: 'active' | 'inactive'
+}
+
+export type DashboardValidationSummary = {
+  bestPerformingFlavor: string | null
+  fastestReorderProduct: string | null
+  packagingIssueCount: number
+  strongestRepeatRetailer: string | null
 }
 
 type DashboardSummaryRow = {
@@ -66,6 +74,29 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     delayedPayments: summary.delayed_payment_count,
     lowStockProducts: summary.low_stock_count,
     inactiveRetailers: summary.inactive_retailer_count,
+  }
+}
+
+export async function getDashboardValidationSummary(): Promise<DashboardValidationSummary> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('validation_dashboard_summary')
+    .select(
+      'best_performing_flavor, fastest_reorder_product, packaging_issue_count, strongest_repeat_retailer',
+    )
+    .single()
+
+  if (error) {
+    throw new Error(error.message)
+  }
+
+  const summary = data as ValidationDashboardSummary
+
+  return {
+    bestPerformingFlavor: summary.best_performing_flavor,
+    fastestReorderProduct: summary.fastest_reorder_product,
+    packagingIssueCount: summary.packaging_issue_count,
+    strongestRepeatRetailer: summary.strongest_repeat_retailer,
   }
 }
 
