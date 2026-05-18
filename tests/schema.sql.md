@@ -72,6 +72,28 @@ written before the migration so the SQL implementation has an explicit target.
   `notes`, `created_at`
 - No `updated_at`
 
+### `product_tests`
+
+- Fields: `id`, `tester_name`, `age_group`, `product_id`, `version_name`,
+  `taste_score`, `crunch_score`, `spice_score`, `would_buy_again`, `comments`,
+  `archived_at`, `created_at`, `updated_at`
+- `product_id` references `products(id)`
+- Score checks:
+  - `taste_score between 1 and 5`
+  - `crunch_score between 1 and 5`
+  - `spice_score between 1 and 5`
+- Product test history is preserved: archive with `archived_at`; hard deletes
+  are rejected at the database layer
+
+### `field_reports`
+
+- Fields: `id`, `retailer_id`, `visit_date`, `competitor_products_seen`,
+  `retailer_feedback`, `shelf_placement`, `next_follow_up_date`, `notes`,
+  `archived_at`, `created_at`, `updated_at`
+- `retailer_id` references `retailers(id)`
+- Field-report history is preserved: archive with `archived_at`; hard deletes
+  are rejected at the database layer
+
 ## Indexes
 
 - `orders(retailer_id)`
@@ -80,12 +102,21 @@ written before the migration so the SQL implementation has an explicit target.
 - `inventory_logs(product_id)`
 - `products(status)`
 - `retailers(status)`
+- `product_tests(product_id)`
+- `product_tests(archived_at)`
+- `product_tests(created_at desc)`
+- `field_reports(retailer_id)`
+- `field_reports(archived_at)`
+- `field_reports(visit_date desc)`
+- `field_reports(next_follow_up_date)`
 
 ## Shared Behavior
 
 - Mutable business tables use an `updated_at` trigger helper.
 - Row-level security is enabled for all app tables.
 - Authenticated users may manage products and retailers directly for v1.
+- Authenticated users may manage product tests and field reports directly, but
+  both modules preserve history through archiving rather than deletion.
 - Direct product management cannot change `stock_quantity`; stock mutations are
   reserved for transactional inventory functions.
 - Direct product inserts start at zero stock; nonzero opening stock must use the
@@ -122,6 +153,20 @@ written before the migration so the SQL implementation has an explicit target.
 - Excludes cancelled orders from `total_revenue`.
 - Reuses `low_stock_products` for `low_stock_count` so the dashboard summary and
   low-stock list cannot drift.
+- Uses security-invoker view semantics so underlying table RLS still applies.
+
+### `product_test_summary`
+
+- Returns compact aggregate values for non-archived product tests:
+  - `average_taste_score`
+  - `average_crunch_score`
+  - `would_buy_again_percentage`
+- Uses security-invoker view semantics so underlying table RLS still applies.
+
+### `latest_field_insight`
+
+- Returns the newest non-archived field report for Product Testing Lab context.
+- Uses `visit_date desc`, then `created_at desc` to select the latest report.
 - Uses security-invoker view semantics so underlying table RLS still applies.
 
 ## RPCs

@@ -78,12 +78,49 @@ create table public.inventory_logs (
   created_at timestamptz not null default now()
 );
 
+create table public.product_tests (
+  id uuid primary key default gen_random_uuid(),
+  tester_name text not null,
+  age_group text not null,
+  product_id uuid not null references public.products (id),
+  version_name text not null,
+  taste_score integer not null check (taste_score between 1 and 5),
+  crunch_score integer not null check (crunch_score between 1 and 5),
+  spice_score integer not null check (spice_score between 1 and 5),
+  would_buy_again boolean not null,
+  comments text,
+  archived_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.field_reports (
+  id uuid primary key default gen_random_uuid(),
+  retailer_id uuid not null references public.retailers (id),
+  visit_date date not null default current_date,
+  competitor_products_seen text,
+  retailer_feedback text,
+  shelf_placement text,
+  next_follow_up_date date,
+  notes text,
+  archived_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create index orders_retailer_id_idx on public.orders (retailer_id);
 create index orders_delivery_status_idx on public.orders (delivery_status);
 create index order_items_order_id_idx on public.order_items (order_id);
 create index inventory_logs_product_id_idx on public.inventory_logs (product_id);
 create index products_status_idx on public.products (status);
 create index retailers_status_idx on public.retailers (status);
+create index product_tests_product_id_idx on public.product_tests (product_id);
+create index product_tests_archived_at_idx on public.product_tests (archived_at);
+create index product_tests_created_at_idx on public.product_tests (created_at desc);
+create index field_reports_retailer_id_idx on public.field_reports (retailer_id);
+create index field_reports_archived_at_idx on public.field_reports (archived_at);
+create index field_reports_visit_date_idx on public.field_reports (visit_date desc);
+create index field_reports_next_follow_up_date_idx on public.field_reports (next_follow_up_date);
 
 create view public.low_stock_products
 with (security_invoker = true) as
@@ -117,6 +154,36 @@ select
     from public.products
   ) as total_inventory_value,
   (select count(*) from public.low_stock_products) as low_stock_count;
+
+create view public.product_test_summary
+with (security_invoker = true) as
+select
+  avg(taste_score) as average_taste_score,
+  avg(crunch_score) as average_crunch_score,
+  coalesce(
+    100.0 * count(*) filter (where would_buy_again) / nullif(count(*), 0),
+    0
+  ) as would_buy_again_percentage
+from public.product_tests
+where archived_at is null;
+
+create view public.latest_field_insight
+with (security_invoker = true) as
+select
+  id,
+  retailer_id,
+  visit_date,
+  competitor_products_seen,
+  retailer_feedback,
+  shelf_placement,
+  next_follow_up_date,
+  notes,
+  created_at,
+  updated_at
+from public.field_reports
+where archived_at is null
+order by visit_date desc, created_at desc
+limit 1;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -170,6 +237,24 @@ language plpgsql
 as $$
 begin
   raise exception 'retailers cannot be deleted; use status to preserve history';
+end;
+$$;
+
+create or replace function public.prevent_product_test_deletion()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'product_tests cannot be deleted; archive rows to preserve history';
+end;
+$$;
+
+create or replace function public.prevent_field_report_deletion()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'field_reports cannot be deleted; archive rows to preserve history';
 end;
 $$;
 
@@ -235,6 +320,22 @@ create trigger retailers_prevent_deletion
 before delete on public.retailers
 for each row execute function public.prevent_retailer_deletion();
 
+create trigger product_tests_set_updated_at
+before update on public.product_tests
+for each row execute function public.set_updated_at();
+
+create trigger product_tests_prevent_deletion
+before delete on public.product_tests
+for each row execute function public.prevent_product_test_deletion();
+
+create trigger field_reports_set_updated_at
+before update on public.field_reports
+for each row execute function public.set_updated_at();
+
+create trigger field_reports_prevent_deletion
+before delete on public.field_reports
+for each row execute function public.prevent_field_report_deletion();
+
 create trigger orders_enforce_immutability
 before update or delete on public.orders
 for each row execute function public.enforce_order_immutability();
@@ -257,6 +358,8 @@ alter table public.retailers enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.inventory_logs enable row level security;
+alter table public.product_tests enable row level security;
+alter table public.field_reports enable row level security;
 
 create policy "authenticated users can read own profile"
 on public.profiles
@@ -323,6 +426,20 @@ on public.inventory_logs
 for select
 to authenticated
 using (true);
+
+create policy "authenticated users can manage product tests"
+on public.product_tests
+for all
+to authenticated
+using (true)
+with check (true);
+
+create policy "authenticated users can manage field reports"
+on public.field_reports
+for all
+to authenticated
+using (true)
+with check (true);
 
 create or replace function public.create_product_with_opening_stock(
   p_sku text,
