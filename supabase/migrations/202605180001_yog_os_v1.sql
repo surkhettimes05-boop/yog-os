@@ -128,6 +128,19 @@ begin
 end;
 $$;
 
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.role is distinct from old.role then
+    raise exception 'profile role cannot be changed through ordinary profile updates';
+  end if;
+
+  return new;
+end;
+$$;
+
 create or replace function public.protect_product_stock_quantity()
 returns trigger
 language plpgsql
@@ -198,6 +211,10 @@ create trigger profiles_set_updated_at
 before update on public.profiles
 for each row execute function public.set_updated_at();
 
+create trigger profiles_protect_role
+before update on public.profiles
+for each row execute function public.protect_profile_role();
+
 create trigger products_set_updated_at
 before update on public.products
 for each row execute function public.set_updated_at();
@@ -241,12 +258,27 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.inventory_logs enable row level security;
 
-create policy "authenticated users can manage profiles"
+create policy "authenticated users can read own profile"
 on public.profiles
-for all
+for select
 to authenticated
-using (true)
-with check (true);
+using ((select auth.uid()) = id);
+
+create policy "authenticated users can create own member profile"
+on public.profiles
+for insert
+to authenticated
+with check (
+  (select auth.uid()) = id
+  and role = 'member'
+);
+
+create policy "authenticated users can update own profile"
+on public.profiles
+for update
+to authenticated
+using ((select auth.uid()) = id)
+with check ((select auth.uid()) = id);
 
 create policy "authenticated users can read products"
 on public.products

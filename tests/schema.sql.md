@@ -19,6 +19,9 @@ written before the migration so the SQL implementation has an explicit target.
 - `id` linked to `auth.users(id)`
 - `role` is minimal future-facing metadata, defaults to `member`, and does not
   change v1 authorization behavior
+- Authenticated users may only read and update their own profile row.
+- Ordinary authenticated policy paths cannot change `role`; future role changes
+  require a privileged path.
 - `created_at`, `updated_at`
 
 ### `products`
