@@ -71,9 +71,31 @@ export const fieldReportSchema = z.object({
   notes: z.string().trim(),
 })
 
+export const contentIdeaSchema = z.object({
+  title: requiredText,
+  platform: requiredText,
+  content_type: requiredText,
+  hook: z.string().trim(),
+  caption: z.string().trim(),
+  status: z.enum(['idea', 'drafted', 'approved', 'posted']),
+  scheduled_date: z.string().trim(),
+  notes: z.string().trim(),
+})
+
+export const aiInsightSchema = z.object({
+  insight_type: requiredText,
+  title: requiredText,
+  summary: requiredText,
+  recommendation: z.string().trim(),
+  priority: z.enum(['low', 'medium', 'high']),
+  source_module: requiredText,
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
 export type RetailerInput = z.infer<typeof retailerSchema>
 export type OrderInput = z.infer<typeof orderSchema>
 export type ProductTestInput = z.infer<typeof productTestSchema>
 export type FieldReportInput = z.infer<typeof fieldReportSchema>
+export type ContentIdeaInput = z.infer<typeof contentIdeaSchema>
+export type AiInsightInput = z.infer<typeof aiInsightSchema>

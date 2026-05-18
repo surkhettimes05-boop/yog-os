@@ -201,3 +201,15 @@ written before the migration so the SQL implementation has an explicit target.
 
 - Revenue queries later in the app must exclude orders whose
   `delivery_status = 'cancelled'`.
+
+## Content Engine and AI Insights
+
+- `content_ideas`
+  - status values: `idea`, `drafted`, `approved`, `posted`
+  - archived rows are preserved
+  - hard deletes are blocked
+- `ai_insights`
+  - priority values: `low`, `medium`, `high`
+  - `source_module` remains text
+  - archived rows are preserved
+  - hard deletes are blocked

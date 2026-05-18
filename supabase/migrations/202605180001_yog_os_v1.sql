@@ -6,6 +6,8 @@ create type public.shop_type as enum ('kirana', 'wholesaler', 'modern_trade', 'c
 create type public.payment_status as enum ('unpaid', 'partial', 'paid');
 create type public.delivery_status as enum ('pending', 'confirmed', 'delivered', 'cancelled');
 create type public.inventory_change_type as enum ('sale', 'restock', 'adjustment', 'return', 'damage');
+create type public.content_status as enum ('idea', 'drafted', 'approved', 'posted');
+create type public.insight_priority as enum ('low', 'medium', 'high');
 
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -108,6 +110,34 @@ create table public.field_reports (
   updated_at timestamptz not null default now()
 );
 
+create table public.content_ideas (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  platform text not null,
+  content_type text not null,
+  hook text,
+  caption text,
+  status public.content_status not null default 'idea',
+  scheduled_date date,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz
+);
+
+create table public.ai_insights (
+  id uuid primary key default gen_random_uuid(),
+  insight_type text not null,
+  title text not null,
+  summary text not null,
+  recommendation text,
+  priority public.insight_priority not null default 'medium',
+  source_module text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz
+);
+
 create index orders_retailer_id_idx on public.orders (retailer_id);
 create index orders_delivery_status_idx on public.orders (delivery_status);
 create index order_items_order_id_idx on public.order_items (order_id);
@@ -121,6 +151,11 @@ create index field_reports_retailer_id_idx on public.field_reports (retailer_id)
 create index field_reports_archived_at_idx on public.field_reports (archived_at);
 create index field_reports_visit_date_idx on public.field_reports (visit_date desc);
 create index field_reports_next_follow_up_date_idx on public.field_reports (next_follow_up_date);
+create index content_ideas_status_idx on public.content_ideas (status);
+create index content_ideas_archived_at_idx on public.content_ideas (archived_at);
+create index content_ideas_scheduled_date_idx on public.content_ideas (scheduled_date);
+create index ai_insights_priority_idx on public.ai_insights (priority);
+create index ai_insights_archived_at_idx on public.ai_insights (archived_at);
 
 create view public.low_stock_products
 with (security_invoker = true) as
@@ -258,6 +293,20 @@ begin
 end;
 $$;
 
+create or replace function public.prevent_content_idea_deletion()
+returns trigger language plpgsql as $$
+begin
+  raise exception 'content_ideas cannot be deleted; archive rows to preserve history';
+end;
+$$;
+
+create or replace function public.prevent_ai_insight_deletion()
+returns trigger language plpgsql as $$
+begin
+  raise exception 'ai_insights cannot be deleted; archive rows to preserve history';
+end;
+$$;
+
 create or replace function public.enforce_order_immutability()
 returns trigger
 language plpgsql
@@ -336,6 +385,16 @@ create trigger field_reports_prevent_deletion
 before delete on public.field_reports
 for each row execute function public.prevent_field_report_deletion();
 
+create trigger content_ideas_set_updated_at before update on public.content_ideas
+for each row execute function public.set_updated_at();
+create trigger content_ideas_prevent_deletion before delete on public.content_ideas
+for each row execute function public.prevent_content_idea_deletion();
+
+create trigger ai_insights_set_updated_at before update on public.ai_insights
+for each row execute function public.set_updated_at();
+create trigger ai_insights_prevent_deletion before delete on public.ai_insights
+for each row execute function public.prevent_ai_insight_deletion();
+
 create trigger orders_enforce_immutability
 before update or delete on public.orders
 for each row execute function public.enforce_order_immutability();
@@ -360,6 +419,8 @@ alter table public.order_items enable row level security;
 alter table public.inventory_logs enable row level security;
 alter table public.product_tests enable row level security;
 alter table public.field_reports enable row level security;
+alter table public.content_ideas enable row level security;
+alter table public.ai_insights enable row level security;
 
 create policy "authenticated users can read own profile"
 on public.profiles
@@ -440,6 +501,12 @@ for all
 to authenticated
 using (true)
 with check (true);
+
+create policy "authenticated users can manage content ideas"
+on public.content_ideas for all to authenticated using (true) with check (true);
+
+create policy "authenticated users can manage ai insights"
+on public.ai_insights for all to authenticated using (true) with check (true);
 
 create or replace function public.create_product_with_opening_stock(
   p_sku text,
