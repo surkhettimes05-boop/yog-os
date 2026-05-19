@@ -1,5 +1,17 @@
 import { readFileSync } from 'node:fs'
 
+describe('demo login documentation', () => {
+  it('documents that demo login uses Supabase Auth users, not seeded tables', () => {
+    const doc = readFileSync('docs/demo-login.md', 'utf8')
+
+    expect(doc).toContain('Supabase Authentication')
+    expect(doc).toContain('Seeded application tables do not create auth users')
+    expect(doc).toContain('Email confirmation')
+    expect(doc).toContain('DEMO_LOGIN_PASSWORD')
+    expect(doc).not.toContain('DemoPass123!')
+  })
+})
+
 describe('operational simulation seed pack', () => {
   it('documents the deterministic demo seed workflow and idempotency rules', () => {
     const readme = readFileSync('supabase/seed/README.md', 'utf8')

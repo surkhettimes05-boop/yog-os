@@ -6,6 +6,38 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
 
+function getErrorMessage(error: unknown) {
+  if (!(error instanceof Error) && (typeof error !== 'object' || error === null)) {
+    return 'Unable to sign in'
+  }
+
+  const message =
+    error instanceof Error
+      ? error.message
+      : 'message' in error && typeof error.message === 'string'
+        ? error.message
+        : ''
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : ''
+  const normalized = `${code} ${message}`.toLowerCase()
+
+  if (normalized.includes('missing required environment variable')) {
+    return 'Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY before signing in.'
+  }
+
+  if (normalized.includes('email_not_confirmed') || normalized.includes('email not confirmed')) {
+    return 'Email is not confirmed. Confirm this user in Supabase Authentication, then try again.'
+  }
+
+  if (normalized.includes('invalid login credentials') || normalized.includes('invalid_credentials')) {
+    return 'Invalid credentials. Check the email and password, then try again. Demo accounts must exist in Supabase Authentication. See docs/demo-login.md.'
+  }
+
+  return message || 'Unable to sign in'
+}
+
 export function LoginForm() {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -25,14 +57,14 @@ export function LoginForm() {
       })
 
       if (authError) {
-        setError(authError.message)
+        setError(getErrorMessage(authError))
         return
       }
 
       router.push('/dashboard')
       router.refresh()
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : 'Unable to sign in')
+      setError(getErrorMessage(submitError))
     } finally {
       setIsSubmitting(false)
     }

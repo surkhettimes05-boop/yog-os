@@ -33,7 +33,8 @@ DATABASE_URL=
    - `dashboard_summary`, `low_stock_products`, `validation_dashboard_summary`
 4. Enable and configure Supabase Auth for email/password sign-in.
 5. For local/demo data only, apply `supabase/seed/yog-os-nepal-fmcg-demo.sql` with a local `DATABASE_URL`.
-6. Do not run demo seed data against production unless the production environment is intentionally a demo.
+6. Create demo login users in Supabase Authentication, not only seeded application tables. See `docs/demo-login.md`.
+7. Do not run demo seed data against production unless the production environment is intentionally a demo.
 
 ## Vercel Deployment
 

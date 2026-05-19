@@ -83,7 +83,7 @@ describe('login form', () => {
     })
   })
 
-  it('shows auth errors and re-enables submit', async () => {
+  it('shows invalid credential errors clearly and re-enables submit', async () => {
     signInWithPassword.mockResolvedValue({
       error: { message: 'Invalid login credentials' },
     })
@@ -97,7 +97,53 @@ describe('login form', () => {
     })
     fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid credentials. Check the email and password, then try again.',
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Demo accounts must exist in Supabase Authentication.',
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('docs/demo-login.md')
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
+  })
+
+  it('shows missing Supabase environment variable errors clearly', async () => {
+    vi.mocked(createBrowserClient).mockImplementation(() => {
+      throw new Error('Missing required environment variable: NEXT_PUBLIC_SUPABASE_URL')
+    })
+
+    render(<LoginForm />)
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'ops@yog.test' },
+    })
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: 'secret-pass' },
+    })
+    fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY before signing in.',
+    )
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
+  })
+
+  it('shows unconfirmed email errors clearly', async () => {
+    signInWithPassword.mockResolvedValue({
+      error: { code: 'email_not_confirmed', message: 'Email not confirmed' },
+    })
+
+    render(<LoginForm />)
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'ops@yog.test' },
+    })
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: 'secret-pass' },
+    })
+    fireEvent.submit(screen.getByRole('button', { name: /sign in/i }).closest('form')!)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Email is not confirmed. Confirm this user in Supabase Authentication, then try again.',
+    )
     expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled()
   })
 

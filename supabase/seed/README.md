@@ -25,11 +25,19 @@ or use the equivalent SQL execution path for your local Supabase setup.
 ## Local demo login
 
 For local/demo verification only, create the deterministic demo user after the
-local Supabase stack is running:
+local Supabase stack is running. Store the password outside git:
 
 ```powershell
+$env:DEMO_LOGIN_PASSWORD = '<choose-a-private-demo-password>'
+
 @'
 import { createClient } from '@supabase/supabase-js'
+
+const password = process.env.DEMO_LOGIN_PASSWORD
+
+if (!password) {
+  throw new Error('Set DEMO_LOGIN_PASSWORD before creating the demo auth user.')
+}
 
 const supabase = createClient(
   'http://127.0.0.1:54321',
@@ -38,7 +46,6 @@ const supabase = createClient(
 )
 
 const email = 'demo-verifier@yog.local'
-const password = 'DemoPass123!'
 const { data } = await supabase.auth.admin.listUsers()
 
 if (!data.users.some((user) => user.email === email)) {
@@ -57,11 +64,13 @@ Then sign in normally through `/login` with:
 
 ```txt
 demo-verifier@yog.local
-DemoPass123!
+<your private DEMO_LOGIN_PASSWORD value>
 ```
 
 This is a local/demo only helper for seeded verification. It does not bypass the
 normal auth flow and is not intended for hosted or production Supabase projects.
+See `docs/demo-login.md` for hosted Supabase setup and email confirmation
+requirements.
 
 ## Idempotency
 
