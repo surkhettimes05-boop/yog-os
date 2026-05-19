@@ -204,6 +204,24 @@ describe('dashboard UI', () => {
     expect(screen.getByText('Unknown retailer')).toBeInTheDocument()
   })
 
+  it('renders delayed payment retailer names from Supabase relation objects', () => {
+    render(
+      createElement(DelayedPaymentList, {
+        orders: [
+          {
+            id: 'order-1',
+            order_date: '2026-05-08',
+            payment_status: 'partial',
+            total_amount: 1200,
+            retailers: { shop_name: 'Shrestha Kirana', location: 'Kathmandu' },
+          },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('Shrestha Kirana')).toBeInTheDocument()
+  })
+
   it('renders latest operations signals, high-priority issues, and founder observations', () => {
     render(
       createElement(OperationsFeedSummary, {

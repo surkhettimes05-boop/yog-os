@@ -24,7 +24,11 @@ export function FieldReportForm({ retailers, report }: { retailers: Retailer[]; 
       <label className="space-y-2 text-sm"><span>Shelf placement</span><Input name="shelf_placement" defaultValue={report?.shelf_placement ?? ''} /></label>
       <label className="space-y-2 text-sm"><span>Next follow-up date</span><Input type="date" name="next_follow_up_date" defaultValue={report?.next_follow_up_date ?? ''} /></label>
       <label className="space-y-2 text-sm md:col-span-2"><span>Notes</span><Textarea name="notes" rows={3} defaultValue={report?.notes ?? ''} /></label>
-      {state.status !== 'idle' ? <p className="md:col-span-2 text-sm">{state.message}</p> : null}
+      {state.status !== 'idle' ? (
+        <p className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>
+          {state.message}
+        </p>
+      ) : null}
       <div className="md:col-span-2"><Button disabled={pending}>{report ? 'Save field report' : 'Create field report'}</Button></div>
     </form>
   </Card>

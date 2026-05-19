@@ -27,7 +27,7 @@ export function BatchForm({ products }: { products: InventoryProductOption[] }) 
         <Field name="quantity_produced" label="Quantity produced" type="number" />
         <Field name="quantity_remaining" label="Quantity remaining" type="number" />
         <Field name="production_cost" label="Production cost" type="number" step="0.01" />
-        {state.status !== 'idle' ? <p className="md:col-span-2 text-sm" role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}
+        {state.status !== 'idle' ? <p className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}
         <div className="md:col-span-2"><Button disabled={pending} type="submit">Create batch</Button></div>
       </form>
     </Card>

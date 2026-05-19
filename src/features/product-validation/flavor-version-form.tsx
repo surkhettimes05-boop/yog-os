@@ -25,7 +25,7 @@ export function FlavorVersionForm({ products }: { products: Product[] }) {
 }
 
 export function FormCard({ title, children, action, pending, state }: { title: string; children: React.ReactNode; action: (payload: FormData) => void; pending: boolean; state: ProductValidationActionState }) {
-  return <Card className="p-5"><form action={action} className="grid gap-4 md:grid-cols-2"><h3 className="text-lg font-semibold md:col-span-2">{title}</h3>{children}{state.status !== 'idle' ? <p className="text-sm md:col-span-2" role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}<div className="md:col-span-2"><Button disabled={pending}>Save</Button></div></form></Card>
+  return <Card className="p-5"><form action={action} className="grid gap-4 md:grid-cols-2"><h3 className="text-lg font-semibold md:col-span-2">{title}</h3>{children}{state.status !== 'idle' ? <p className={`text-sm md:col-span-2 rounded-xl border px-3 py-2 ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}<div className="md:col-span-2"><Button disabled={pending}>Save</Button></div></form></Card>
 }
 
 export function Field(props: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {

@@ -49,7 +49,7 @@ export type DelayedPaymentOrder = {
   order_date: string
   payment_status: 'unpaid' | 'partial'
   total_amount: number
-  retailers: { shop_name: string; location: string }[] | null
+  retailers: { shop_name: string; location: string }[] | { shop_name: string; location: string } | null
 }
 
 const dashboardProductColumns =

@@ -73,6 +73,22 @@ describe('operations feed workspace', () => {
     expect(from).toHaveBeenCalledWith('operations_feed')
     expect(categoryEq).toHaveBeenCalledWith('category', 'retailer_feedback')
     expect(priorityEq).toHaveBeenCalledWith('priority', 'high')
-    expect(or).toHaveBeenCalledWith('title.ilike.%carton%,summary.ilike.%carton%,related_module.ilike.%carton%,created_by.ilike.%carton%,tags.ilike.%carton%')
+    expect(or).toHaveBeenCalledWith('title.ilike.%carton%,summary.ilike.%carton%,related_module.ilike.%carton%,created_by.ilike.%carton%')
+  })
+
+  it('ignores invalid select filters and normalizes comma-heavy search text', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [], error: null })
+    const or = vi.fn().mockReturnValue({ order })
+    const select = vi.fn().mockReturnValue({ or })
+    const from = vi.fn().mockReturnValue({ select })
+    vi.mocked(createClient).mockResolvedValue({ from } as never)
+
+    await expect(
+      listOperationsFeedEntries({ category: 'bad-category' as never, priority: 'urgent' as never, q: 'Boudha, carton' }),
+    ).resolves.toEqual([])
+
+    expect(or).toHaveBeenCalledWith(
+      'title.ilike.%Boudha carton%,summary.ilike.%Boudha carton%,related_module.ilike.%Boudha carton%,created_by.ilike.%Boudha carton%',
+    )
   })
 })

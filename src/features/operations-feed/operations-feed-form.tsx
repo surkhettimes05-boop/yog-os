@@ -57,7 +57,11 @@ export function OperationsFeedForm() {
           <span>Tags</span>
           <Input name="tags" placeholder="comma-separated: kathmandu, packaging, reorder" />
         </label>
-        {state.status !== 'idle' ? <p className="text-sm md:col-span-2">{state.message}</p> : null}
+        {state.status !== 'idle' ? (
+          <p className={`text-sm md:col-span-2 rounded-xl border px-3 py-2 ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>
+            {state.message}
+          </p>
+        ) : null}
         <div className="md:col-span-2">
           <Button disabled={pending}>Save feed entry</Button>
         </div>

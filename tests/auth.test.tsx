@@ -148,6 +148,17 @@ describe('auth guard', () => {
     expect(redirect).toHaveBeenCalledWith('/login')
   })
 
+  it('redirects users with expired or invalid auth cookies to login', async () => {
+    vi.mocked(createServerClient).mockResolvedValue({
+      auth: {
+        getClaims: vi.fn().mockRejectedValue(new Error('JWT has expired')),
+      },
+    } as never)
+
+    await expect(requireUser()).rejects.toThrow('NEXT_REDIRECT:/login')
+    expect(redirect).toHaveBeenCalledWith('/login')
+  })
+
   it('returns verified claims for authenticated users', async () => {
     const claims = { sub: 'user-1', email: 'ops@yog.test' }
     vi.mocked(createServerClient).mockResolvedValue({

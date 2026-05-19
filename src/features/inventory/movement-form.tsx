@@ -22,7 +22,7 @@ export function MovementForm({ products, batches }: { products: InventoryProduct
         <Field name="source" label="Source" />
         <Field name="destination" label="Destination" />
         <label className="space-y-2 text-sm md:col-span-2"><span className="block font-medium">Notes</span><Textarea name="notes" rows={3} /></label>
-        {state.status !== 'idle' ? <p className="md:col-span-2 text-sm" role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}
+        {state.status !== 'idle' ? <p className={`md:col-span-2 rounded-xl border px-3 py-2 text-sm ${state.status === 'error' ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`} role={state.status === 'error' ? 'alert' : 'status'}>{state.message}</p> : null}
         <div className="md:col-span-2"><Button disabled={pending} type="submit">Record movement</Button></div>
       </form>
     </Card>
