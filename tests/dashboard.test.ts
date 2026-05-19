@@ -8,8 +8,10 @@ import {
   getDashboardValidationSummary,
   listDelayedPaymentOrders,
   listLowStockProducts,
+  listDashboardOperationsFeed,
 } from '@/features/dashboard/queries'
 import { ValidationSummaryCards } from '@/features/dashboard/validation-summary-cards'
+import { OperationsFeedSummary } from '@/features/dashboard/operations-feed-summary'
 import { createClient } from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -107,6 +109,32 @@ describe('dashboard queries', () => {
     expect(from).toHaveBeenCalledWith('low_stock_products')
   })
 
+  it('reads latest operations feed signals for dashboard surfacing', async () => {
+    const entries = [
+      {
+        id: 'feed-1',
+        category: 'founder_note',
+        title: 'Founder saw reorder drop in Boudha',
+        summary: 'Follow up before weekend dispatch.',
+        related_module: 'operations-feed',
+        priority: 'high',
+        tags: ['founder', 'boudha'],
+        created_by: 'Founder',
+        created_at: '2026-05-19T08:00:00.000Z',
+      },
+    ]
+    const limit = vi.fn().mockResolvedValue({ data: entries, error: null })
+    const order = vi.fn().mockReturnValue({ limit })
+    const select = vi.fn().mockReturnValue({ order })
+    const from = vi.fn().mockReturnValue({ select })
+    vi.mocked(createClient).mockResolvedValue({ from } as never)
+
+    await expect(listDashboardOperationsFeed()).resolves.toEqual(entries)
+    expect(from).toHaveBeenCalledWith('operations_feed')
+    expect(order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(limit).toHaveBeenCalledWith(8)
+  })
+
   it('maps validation dashboard summary signals for global surfacing', async () => {
     const single = vi.fn().mockResolvedValue({
       data: {
@@ -176,6 +204,42 @@ describe('dashboard UI', () => {
     expect(screen.getByText('Unknown retailer')).toBeInTheDocument()
   })
 
+  it('renders latest operations signals, high-priority issues, and founder observations', () => {
+    render(
+      createElement(OperationsFeedSummary, {
+        entries: [
+          {
+            id: 'feed-1',
+            category: 'founder_note',
+            title: 'Founder saw reorder drop in Boudha',
+            summary: 'Follow up before weekend dispatch.',
+            related_module: 'orders',
+            priority: 'high',
+            tags: ['founder', 'boudha'],
+            created_by: 'Founder',
+            created_at: '2026-05-19T08:00:00.000Z',
+          },
+          {
+            id: 'feed-2',
+            category: 'packaging_issue',
+            title: 'Seal weakness after scooter delivery',
+            summary: 'Two packs showed corner stress.',
+            related_module: 'inventory',
+            priority: 'medium',
+            tags: ['packaging'],
+            created_by: 'Ops',
+            created_at: '2026-05-19T07:00:00.000Z',
+          },
+        ],
+      }),
+    )
+
+    expect(screen.getByRole('heading', { name: 'Latest operational signals' })).toBeInTheDocument()
+    expect(screen.getAllByText('Founder saw reorder drop in Boudha').length).toBeGreaterThan(0)
+    expect(screen.getByText('Highest priority issues')).toBeInTheDocument()
+    expect(screen.getByText('Recent founder observations')).toBeInTheDocument()
+  })
+
   it('renders compact product validation signals for operator attention', () => {
     render(
       createElement(ValidationSummaryCards, {
@@ -197,3 +261,5 @@ describe('dashboard UI', () => {
     expect(screen.getByText('Shrestha Kirana')).toBeInTheDocument()
   })
 })
+
+

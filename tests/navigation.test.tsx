@@ -5,6 +5,7 @@ import {
   competitorReportSchema,
   fieldReportSchema,
   inventoryMovementSchema,
+  operationsFeedSchema,
   productTestSchema,
 } from '@/lib/validation'
 
@@ -31,6 +32,10 @@ describe('phase 2 navigation and validation', () => {
     expect(screen.getByRole('link', { name: 'Product Validation' })).toHaveAttribute(
       'href',
       '/product-validation',
+    )
+    expect(screen.getByRole('link', { name: 'Operations Feed' })).toHaveAttribute(
+      'href',
+      '/operations-feed',
     )
     expect(screen.getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '/inventory')
     expect(screen.getByRole('link', { name: 'Competitor Reports' })).toHaveAttribute(
@@ -67,6 +72,32 @@ describe('phase 2 navigation and validation', () => {
     })
 
     expect(result.success).toBe(true)
+  })
+
+  it('accepts operations feed payloads and rejects unsupported categories', () => {
+    expect(
+      operationsFeedSchema.safeParse({
+        category: 'retailer_feedback',
+        title: 'Retailer asked for smaller carton',
+        summary: 'Boudha kirana prefers 12-pack cartons for shelf space.',
+        related_module: 'retailers',
+        priority: 'high',
+        tags: 'retailer, packaging, boudha',
+        created_by: 'Founder',
+      }).success,
+    ).toBe(true)
+
+    expect(
+      operationsFeedSchema.safeParse({
+        category: 'random_note',
+        title: 'Bad category',
+        summary: 'Should not pass.',
+        related_module: 'dashboard',
+        priority: 'medium',
+        tags: '',
+        created_by: 'Founder',
+      }).success,
+    ).toBe(false)
   })
 
   it('accepts operations intelligence workflow payloads', () => {
@@ -107,3 +138,4 @@ describe('phase 2 navigation and validation', () => {
     ).toBe(true)
   })
 })
+

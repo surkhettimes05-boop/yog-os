@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
+import type { OperationsFeedEntry } from '@/features/operations-feed/types'
 import type { ValidationDashboardSummary } from '@/features/product-validation/types'
 
 export type DashboardMetrics = {
@@ -100,6 +101,18 @@ export async function getDashboardValidationSummary(): Promise<DashboardValidati
   }
 }
 
+export async function listDashboardOperationsFeed(): Promise<OperationsFeedEntry[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('operations_feed')
+    .select('id, category, title, summary, related_module, priority, tags, created_by, created_at')
+    .order('created_at', { ascending: false })
+    .limit(8)
+
+  if (error) throw new Error(error.message)
+  return (data ?? []).map(mapOperationsFeedEntry) as OperationsFeedEntry[]
+}
+
 export async function listLowStockProducts(filters: DashboardFilters = {}): Promise<LowStockProduct[]> {
   const supabase = await createClient()
   let query = supabase
@@ -133,4 +146,17 @@ export async function listDelayedPaymentOrders(filters: DashboardFilters = {}): 
   const { data, error } = await query.order('order_date', { ascending: true })
   if (error) throw new Error(error.message)
   return (data ?? []) as unknown as DelayedPaymentOrder[]
+}
+
+function mapOperationsFeedEntry(row: Record<string, unknown>): OperationsFeedEntry {
+  return {
+    ...row,
+    tags: parseOperationFeedTags(row.tags),
+  } as OperationsFeedEntry
+}
+
+function parseOperationFeedTags(value: unknown) {
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value !== 'string') return []
+  return value.split(',').map((tag) => tag.trim()).filter(Boolean)
 }

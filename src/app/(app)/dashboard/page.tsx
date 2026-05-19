@@ -7,8 +7,10 @@ import {
   getDashboardValidationSummary,
   listDelayedPaymentOrders,
   listLowStockProducts,
+  listDashboardOperationsFeed,
 } from '@/features/dashboard/queries'
 import { ValidationSummaryCards } from '@/features/dashboard/validation-summary-cards'
+import { OperationsFeedSummary } from '@/features/dashboard/operations-feed-summary'
 import { listActiveProducts } from '@/features/products/queries'
 
 export default async function DashboardPage({
@@ -17,9 +19,10 @@ export default async function DashboardPage({
   searchParams?: Promise<Record<string, string | undefined>>
 }) {
   const filters = (await searchParams) ?? {}
-  const [metrics, validationSummary, lowStockProducts, delayedPayments, products] = await Promise.all([
+  const [metrics, validationSummary, operationsFeed, lowStockProducts, delayedPayments, products] = await Promise.all([
     getDashboardMetrics(),
     getDashboardValidationSummary(),
+    listDashboardOperationsFeed(),
     listLowStockProducts(filters),
     listDelayedPaymentOrders(filters),
     listActiveProducts(),
@@ -39,6 +42,7 @@ export default async function DashboardPage({
       />
       <KpiCards metrics={metrics} />
       <ValidationSummaryCards summary={validationSummary} />
+      <OperationsFeedSummary entries={operationsFeed} />
       <div className="grid gap-6 xl:grid-cols-2">
         <LowStockList products={lowStockProducts} />
         <DelayedPaymentList orders={delayedPayments} />

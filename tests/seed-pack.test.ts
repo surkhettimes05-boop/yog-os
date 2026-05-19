@@ -38,6 +38,30 @@ describe('operational simulation seed pack', () => {
     }
   })
 
+  it('defines the daily operations feed schema contract', () => {
+    const migration = readFileSync('supabase/migrations/202605190001_operations_feed.sql', 'utf8')
+
+    expect(migration).toContain('create table public.operations_feed')
+    expect(migration).toContain('retailer_feedback')
+    expect(migration).toContain('founder_note')
+    expect(migration).toContain('create policy "authenticated users can manage operations feed"')
+  })
+
+  it('seeds deterministic operations feed memory signals', () => {
+    const sql = readFileSync('supabase/seed/yog-os-nepal-fmcg-demo.sql', 'utf8')
+
+    expect(sql).toContain('insert into public.operations_feed')
+    expect(sql).toContain("md5('demo-operations-feed-'")
+    expect(sql).toContain('retailer_feedback')
+    expect(sql).toContain('product_feedback')
+    expect(sql).toContain('packaging_issue')
+    expect(sql).toContain('reorder_signal')
+    expect(sql).toContain('inventory_issue')
+    expect(sql).toContain('competitor_signal')
+    expect(sql).toContain('founder_note')
+    expect(sql).toContain('field_observation')
+  })
+
   it('seeds deterministic product validation workflow evidence', () => {
     const sql = readFileSync('supabase/seed/yog-os-nepal-fmcg-demo.sql', 'utf8')
 

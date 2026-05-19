@@ -172,6 +172,35 @@ export const reorderAnalysisSchema = z.object({
   notes: z.string().trim(),
 })
 
+const operationsFeedTags = z.preprocess((value) => {
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value !== 'string') return ''
+  return value
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .join(', ')
+}, z.string().trim())
+
+export const operationsFeedSchema = z.object({
+  category: z.enum([
+    'retailer_feedback',
+    'product_feedback',
+    'packaging_issue',
+    'reorder_signal',
+    'inventory_issue',
+    'competitor_signal',
+    'founder_note',
+    'field_observation',
+  ]),
+  title: requiredText,
+  summary: requiredText,
+  related_module: requiredText,
+  priority: z.enum(['low', 'medium', 'high']),
+  tags: operationsFeedTags,
+  created_by: requiredText,
+})
+
 export type ProductInput = z.infer<typeof productSchema>
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>
 export type RetailerInput = z.infer<typeof retailerSchema>
@@ -187,3 +216,4 @@ export type FlavorVersionInput = z.infer<typeof flavorVersionSchema>
 export type ConsumptionObservationInput = z.infer<typeof consumptionObservationSchema>
 export type PackagingTestInput = z.infer<typeof packagingTestSchema>
 export type ReorderAnalysisInput = z.infer<typeof reorderAnalysisSchema>
+export type OperationsFeedInput = z.infer<typeof operationsFeedSchema>

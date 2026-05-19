@@ -2,6 +2,9 @@ begin;
 
 set session_replication_role = replica;
 
+delete from public.operations_feed where id in (
+  select (md5('demo-operations-feed-' || n::text))::uuid from generate_series(1, 10) as n
+);
 delete from public.consumption_observations where id in (
   select (md5('demo-consumption-observation-' || n::text))::uuid from generate_series(1, 12) as n
 );
@@ -237,5 +240,21 @@ values
   ((md5('demo-reorder-analysis-8'))::uuid, (md5('demo-retailer-18'))::uuid, (md5('demo-product-6'))::uuid, 29, 1, 4, 'Repeat order delayed pending replacement packs.', timestamptz '2026-05-03 10:00:00+05:45'),
   ((md5('demo-reorder-analysis-9'))::uuid, (md5('demo-retailer-4'))::uuid, (md5('demo-product-4'))::uuid, 21, 2, 1, 'Product liked; lower shelf visibility.', timestamptz '2026-05-04 10:00:00+05:45'),
   ((md5('demo-reorder-analysis-10'))::uuid, (md5('demo-retailer-10'))::uuid, (md5('demo-product-4'))::uuid, 23, 2, 0, 'Repeat exists but slower than masala.', timestamptz '2026-05-05 10:00:00+05:45');
+
+
+insert into public.operations_feed (
+  id, category, title, summary, related_module, priority, tags, created_by, created_at
+)
+values
+  ((md5('demo-operations-feed-1'))::uuid, 'retailer_feedback'::public.operations_feed_category, 'Boudha retailer wants smaller cartons', 'Shelf space is tight, but Masala Crunch repeat pull is strong. Test 12-pack cartons before the next Kathmandu dispatch.', 'retailers', 'high'::public.insight_priority, 'boudha, retailer, carton', 'Founder', timestamptz '2026-05-19 08:00:00+05:45'),
+  ((md5('demo-operations-feed-2'))::uuid, 'product_feedback'::public.operations_feed_category, 'Timur Lift remembered by school testers', 'Three testers named the timur finish the next day, supporting continued iteration around the sharper Masala Crunch profile.', 'product-validation', 'high'::public.insight_priority, 'timur, flavor, repeat-intent', 'Product team', timestamptz '2026-05-19 07:35:00+05:45'),
+  ((md5('demo-operations-feed-3'))::uuid, 'packaging_issue'::public.operations_feed_category, 'Lemon Chips seal softened on Pokhara route', 'Humidity exposure caused edge softness in two packs. Hold reorder push until replacement packaging is checked.', 'inventory', 'high'::public.insight_priority, 'pokhara, moisture, packaging', 'Ops', timestamptz '2026-05-18 17:30:00+05:45'),
+  ((md5('demo-operations-feed-4'))::uuid, 'reorder_signal'::public.operations_feed_category, 'DEMO Retailer 01 reordered Masala Crunch fastest', 'Nine-day reorder cycle confirms strong repeat behavior from Kathmandu kirana traffic.', 'orders', 'medium'::public.insight_priority, 'kathmandu, reorder, masala', 'Ops', timestamptz '2026-05-18 15:20:00+05:45'),
+  ((md5('demo-operations-feed-5'))::uuid, 'inventory_issue'::public.operations_feed_category, 'Tomato Twist below safe stock for Lalitpur push', 'Current stock is below threshold while household appeal remains steady. Prioritize replenishment after Masala Crunch.', 'inventory', 'medium'::public.insight_priority, 'lalitpur, stock, tomato', 'Warehouse', timestamptz '2026-05-18 12:10:00+05:45'),
+  ((md5('demo-operations-feed-6'))::uuid, 'competitor_signal'::public.operations_feed_category, 'KurKure eye-level placement in Bhaktapur', 'Retailers report competitor visibility is stronger near checkout. Use field visits to test YOG OS shelf placement.', 'competitor-reports', 'medium'::public.insight_priority, 'bhaktapur, competitor, shelf', 'Field team', timestamptz '2026-05-17 16:45:00+05:45'),
+  ((md5('demo-operations-feed-7'))::uuid, 'founder_note'::public.operations_feed_category, 'Do not scale Lemon Chips until pack issue clears', 'Flavor has some demand, but the operational risk is packaging. Keep learning local before wider distribution.', 'product-validation', 'high'::public.insight_priority, 'founder, lemon, quality', 'Founder', timestamptz '2026-05-17 09:00:00+05:45'),
+  ((md5('demo-operations-feed-8'))::uuid, 'field_observation'::public.operations_feed_category, 'Pokhara canteen students share packs', 'One pack is often shared by two or three students, suggesting trial volume can grow before individual repeat purchases.', 'field-reports', 'low'::public.insight_priority, 'pokhara, canteen, sharing', 'Field team', timestamptz '2026-05-16 14:15:00+05:45'),
+  ((md5('demo-operations-feed-9'))::uuid, 'retailer_feedback'::public.operations_feed_category, 'Modern trade wants cleaner cheese pack contrast', 'Cheese Bites loses visibility beside competitor yellow packs. Keep as observation before changing packaging.', 'retailers', 'low'::public.insight_priority, 'cheese, visibility, modern-trade', 'Field team', timestamptz '2026-05-15 11:25:00+05:45'),
+  ((md5('demo-operations-feed-10'))::uuid, 'reorder_signal'::public.operations_feed_category, 'Payment delay not blocking top Masala retailer', 'Strong repeat retailer has zero payment delay, making them a good candidate for controlled expansion.', 'orders', 'medium'::public.insight_priority, 'payment, repeat, expansion', 'Ops', timestamptz '2026-05-14 10:10:00+05:45');
 
 commit;
